@@ -70,14 +70,32 @@ getWSErrorDescr(int err)
   }
 }
 
-/* A completion status as a Winsock code.  The I/O manager hands over the
-   NTSTATUS of an operation which completed through the port, and the
-   Winsock code of one which failed at once; the latter stays as it is. */
+/* A completion status as a Winsock code.  For an operation which completed
+   through the port, GHC 9.12 hands over the NTSTATUS and GHC 9.14.2 and later
+   its Win32 error; one which failed at once comes with its Winsock code. */
 int
 hsnet_winsock_code(unsigned long st)
 {
-  if (st < 0x80000000UL) return (int)st;
   switch (st) {
+  /* Win32 errors, as RtlNtStatusToDosError gives the NTSTATUS below. */
+  case 5:            return WSAEACCES;          /* ERROR_ACCESS_DENIED */
+  case 6:            return WSAENOTSOCK;        /* ERROR_INVALID_HANDLE */
+  case 8:            return WSAENOBUFS;         /* ERROR_NOT_ENOUGH_MEMORY */
+  case 38:           return WSAEDISCON;         /* ERROR_HANDLE_EOF */
+  case 64:           return WSAECONNRESET;      /* ERROR_NETNAME_DELETED */
+  case 87:           return WSAEINVAL;          /* ERROR_INVALID_PARAMETER */
+  case 121:          return WSAETIMEDOUT;       /* ERROR_SEM_TIMEOUT */
+  case 170:          return WSAEWOULDBLOCK;     /* ERROR_BUSY */
+  case 234:          return WSAEMSGSIZE;        /* ERROR_MORE_DATA */
+  case 998:          return WSAEFAULT;          /* ERROR_NOACCESS */
+  case 1225:         return WSAECONNREFUSED;    /* ERROR_CONNECTION_REFUSED */
+  case 1231:         return WSAENETUNREACH;     /* ERROR_NETWORK_UNREACHABLE */
+  case 1232:         return WSAEHOSTUNREACH;    /* ERROR_HOST_UNREACHABLE */
+  case 1233:         return WSAENETUNREACH;     /* ERROR_PROTOCOL_UNREACHABLE */
+  case 1234:         return WSAECONNRESET;      /* ERROR_PORT_UNREACHABLE */
+  case 1236:         return WSAECONNABORTED;    /* ERROR_CONNECTION_ABORTED */
+  case 1450:         return WSAENOBUFS;         /* ERROR_NO_SYSTEM_RESOURCES */
+  /* NTSTATUS */
   case 0x80000005UL: return WSAEMSGSIZE;        /* STATUS_BUFFER_OVERFLOW */
   case 0x80000011UL: return WSAEWOULDBLOCK;     /* STATUS_DEVICE_BUSY */
   case 0xC0000005UL: return WSAEFAULT;          /* STATUS_ACCESS_VIOLATION */
