@@ -109,8 +109,8 @@ winsockErrorString rc = do
 
 -- | Running an overlapped operation on the socket, which the start action
 --   begins and reports as @WSASend@ and friends do.  A failure comes back
---   as a value rather than thrown by the I/O manager, which knows neither
---   NTSTATUS nor Winsock codes, and is raised as other socket errors are,
+--   as a value rather than thrown by the I/O manager, which knows no
+--   Winsock codes, and is raised as other socket errors are,
 --   unless the last argument turns it into a result.
 withOverlappedSocket
     :: String
@@ -139,8 +139,9 @@ withOverlappedSocket name fd start result = do
         rc -> maybe (Left rc) Right $ result rc
     errorIoPending = 997
 
--- The completion status as a Winsock code: an NTSTATUS when the operation
--- completed through the port, a Winsock code when it failed at once.
+-- The completion status as a Winsock code: an NTSTATUS (GHC 9.12) or a Win32
+-- error (GHC 9.14.2 and later) when the operation completed through the port,
+-- a Winsock code when it failed at once.
 foreign import ccall unsafe "hsnet_winsock_code"
   c_winsock_code :: Word32 -> CInt
 

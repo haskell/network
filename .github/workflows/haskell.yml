@@ -40,8 +40,6 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows needs a GHC with __IO_MANAGER_WINIO__ >= 2; put it back
-        # with 9.14.2 once that is released.
         os:  [ 'ubuntu-latest', 'macOS-latest' ]
         ghc: [ '9.4', '9.6', '9.8', '9.10', '9.12', '9.14' ]
         # GitHub runs at most five macOS jobs at once.  What is OS-specific
@@ -52,6 +50,9 @@ jobs:
           - { os: macOS-latest,   ghc: '9.8'  }
           - { os: macOS-latest,   ghc: '9.10' }
           - { os: macOS-latest,   ghc: '9.12' }
+        # Windows needs a GHC with __IO_MANAGER_WINIO__ >= 2.
+        include:
+          - { os: windows-latest, ghc: '9.14.2' }
 
     steps:
     - uses: actions/checkout@v4
