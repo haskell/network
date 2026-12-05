@@ -428,6 +428,8 @@ module Network.Socket (
     unsafeGracefulCloseWith,
     Drained (..),
 
+    -- $gracefulCloseManager
+
     -- ** What a given-up operation can fail with
     isClosedSocketError,
     isTransientAcceptError,
@@ -531,3 +533,64 @@ import Network.Socket.Win32.Cmsg
 -- I/O manager's port, so these behave as on POSIX.
 -- "Network.Socket.ByteString" has @recvWith@ and @recvFromWith@ for
 -- 'Data.ByteString.ByteString'.
+
+-- $gracefulCloseManager
+--
+-- #gracefulCloseManager#
+--
+-- A server which ends each connection with 'gracefulClose' keeps a thread
+-- and a socket for every close until the peer's FIN arrives or the timeout
+-- expires.  Peers which never close hold them for the whole timeout, and
+-- enough of them can use up the server's file descriptors.
+-- 'gracefulCloseWith' lets the server bound this itself: its give-up is
+-- any 'Control.Concurrent.STM.STM' action, so a close can end at a
+-- deadline or as soon as the server wants the slot back.
+--
+-- The manager below keeps at most a given number of pending closes.  Each
+-- close has a 'Control.Concurrent.STM.TVar' of its own; when a new close
+-- would exceed the limit, the oldest is evicted by writing its
+-- 'Control.Concurrent.STM.TVar', and that close ends at once.
+--
+-- > data Manager = Manager
+-- >     { mgrLimit   :: Int
+-- >     , mgrPending :: TVar (Seq (TVar Bool)) -- oldest first
+-- >     }
+-- >
+-- > newManager :: Int -> IO Manager
+-- > newManager n = Manager n <$> newTVarIO Seq.empty
+-- >
+-- > -- | Close gracefully, waiting at most the timeout (in microseconds),
+-- > --   or less if newer closes push this one out.
+-- > managedClose :: Manager -> Socket -> Int -> IO (Either () Drained)
+-- > managedClose Manager{..} s usec = do
+-- >     evicted <- newTVarIO False
+-- >     late <- registerDelay usec
+-- >     atomically $ do
+-- >         q <- readTVar mgrPending
+-- >         q' <- case Seq.viewl q of
+-- >             oldest Seq.:< rest | Seq.length q >= mgrLimit -> do
+-- >                 writeTVar oldest True
+-- >                 return rest
+-- >             _ -> return q
+-- >         writeTVar mgrPending (q' Seq.|> evicted)
+-- >     let giveUp = (readTVar late >>= check) `orElse` (readTVar evicted >>= check)
+-- >     gracefulCloseWith s giveUp
+-- >         `finally` atomically (modifyTVar' mgrPending (Seq.filter (/= evicted)))
+-- >
+-- > -- | Wait until every pending close has finished, as a server stopping
+-- > --   would.
+-- > waitClosed :: Manager -> IO ()
+-- > waitClosed Manager{..} = atomically $ readTVar mgrPending >>= check . Seq.null
+--
+-- A few points:
+--
+-- * @managedClose@ blocks until the close ends, so run it at the end of
+--   the connection's own thread, or fork it.  A thread blocked in
+--   'Control.Concurrent.STM.STM' costs little, and the code is the same
+--   on POSIX and Windows.
+--
+-- * 'Left' means the close was given up on, by the deadline or by
+--   eviction; a server can count these.  The socket is closed either way,
+--   with an RST if the peer's data was left unread.
+--
+-- * 'Control.Concurrent.STM.registerDelay' needs @-threaded@.
