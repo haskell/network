@@ -581,13 +581,28 @@ import Network.Socket.Win32.Cmsg
 -- > --   would.
 -- > waitClosed :: Manager -> IO ()
 -- > waitClosed Manager{..} = atomically $ readTVar mgrPending >>= check . Seq.null
+-- >
+-- > -- A thread per connection: close at its end.
+-- > serve :: Manager -> Socket -> IO ()
+-- > serve mgr s = do
+-- >     talk s
+-- >     -- Release anything heavy, such as buffers, here.
+-- >     void $ managedClose mgr s 5000000
+-- >
+-- > -- A worker of a fixed pool: fork the close, and go back to serving.
+-- > work :: Manager -> Socket -> IO ()
+-- > work mgr s = do
+-- >     talk s
+-- >     -- Release anything heavy, such as buffers, here.
+-- >     void $ forkIO $ void $ managedClose mgr s 5000000
 --
 -- A few points:
 --
--- * @managedClose@ blocks until the close ends, so run it at the end of
---   the connection's own thread, or fork it.  A thread blocked in
---   'Control.Concurrent.STM.STM' costs little, and the code is the same
---   on POSIX and Windows.
+-- * @managedClose@ blocks until the close ends, as @serve@ and @work@
+--   show.  The waiting thread costs little: it is blocked in
+--   'Control.Concurrent.STM.STM', and the sockets, the scarce resource,
+--   are what the manager bounds.  Anything it still holds stays alive
+--   until then.  The code is the same on POSIX and Windows.
 --
 -- * 'Left' means the close was given up on, by the deadline or by
 --   eviction; a server can count these.  The socket is closed either way,
