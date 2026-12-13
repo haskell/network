@@ -131,6 +131,8 @@ end of the stream.
   [#664](https://github.com/haskell/network/pull/664)
 * Read the Win32 errors that GHC 9.14.2's WinIO completes with
   [#667](https://github.com/haskell/network/pull/667)
+* Drop the configure script
+  [#670](https://github.com/haskell/network/pull/670)
 
 ## Version 3.2.9.0
 
