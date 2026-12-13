@@ -84,31 +84,22 @@ socket family stype protocol = withSocketsDo $
     modifyFlag c_stype = c_stype
 #endif
 
-#if HAVE_DECL_IPV6_V6ONLY
     unsetIPv6Only s = when (family == AF_INET6 && stype `elem` [Stream, Datagram]) $
-# if defined(mingw32_HOST_OS)
+#if defined(mingw32_HOST_OS)
       -- The IPv6Only option is only supported on Windows Vista and later,
       -- so trying to change it might throw an error.
       setSocketOption s IPv6Only 0 `catchIOError` \_ -> return ()
-# elif defined(openbsd_HOST_OS)
+#elif defined(openbsd_HOST_OS)
       -- don't change IPv6Only
       return ()
-# else
+#else
       -- The default value of the IPv6Only option is platform specific,
       -- so we explicitly set it to 0 to provide a common default.
       setSocketOption s IPv6Only 0
-# endif
-#else
-    unsetIPv6Only _ = return ()
 #endif
 
-    setDontFragment s = when (family == AF_INET) $
-#if HAVE_DECL_IP_DONTFRAG || HAVE_DECL_IP_MTU_DISCOVER
+    setDontFragment s = when (family == AF_INET) $ whenSupported DontFragment $
       setSocketOption s DontFragment 1 `catchIOError` \_ -> return ()
-#else
-      -- do nothing
-      return ()
-#endif
 
     unsetConnReset s = when (stype == Datagram) $ reportConnReset s False
 

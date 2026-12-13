@@ -1,8 +1,7 @@
 ![GitHub Actions status](https://github.com/haskell/network/workflows/Haskell%20CI/badge.svg)
 # [`network`](http://hackage.haskell.org/package/network)
 
-To build this package directly from git, you must run `autoreconf -i`.
-And then use `cabal build` or `stack build`.
+To build this package directly from git, use `cabal build` or `stack build`.
 
 ## Support Policy
 
@@ -33,7 +32,7 @@ To use the `network` package on Cygwin, use `stack`.
 
 ### .hs files
 
-If you need C macros created by "configure" or `CALLCONV`, put
+If you need the `HAVE_*` macros or `CALLCONV`, put
 
 ```
 #include "HsNetDef.h"

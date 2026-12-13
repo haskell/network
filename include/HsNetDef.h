@@ -1,25 +1,35 @@
 #ifndef HSNETDEF_H
 #define HSNETDEF_H
 
-#include "HsNetworkConfig.h"
-
-/* ultra-evil... */
-#undef PACKAGE_BUGREPORT
-#undef PACKAGE_NAME
-#undef PACKAGE_STRING
-#undef PACKAGE_TARNAME
-#undef PACKAGE_VERSION
-
-#if defined(HAVE_STRUCT_UCRED) && HAVE_DECL_SO_PEERCRED
-# define HAVE_STRUCT_UCRED_SO_PEERCRED 1
-#else
-# undef HAVE_STRUCT_UCRED_SO_PEERCRED
+/* What the platform offers, decided by the OS.  C compilers define
+   __linux__ and the like; GHC's CPP defines only the *_HOST_OS macros. */
+#if defined(__linux__) || defined(linux_HOST_OS) || defined(linux_android_HOST_OS)
+# define HSNET_LINUX 1
+#endif
+#if defined(__FreeBSD__) || defined(freebsd_HOST_OS) \
+ || defined(__NetBSD__) || defined(netbsd_HOST_OS) \
+ || defined(__OpenBSD__) || defined(openbsd_HOST_OS) \
+ || defined(__DragonFly__) || defined(dragonfly_HOST_OS)
+# define HSNET_BSD 1
+#endif
+#if defined(__APPLE__) || defined(darwin_HOST_OS) || defined(ios_HOST_OS)
+# define HSNET_APPLE 1
 #endif
 
-#ifdef HAVE_ACCEPT4
+/* accept4(), SOCK_NONBLOCK and SOCK_CLOEXEC */
+#if defined(HSNET_LINUX) || defined(HSNET_BSD)
 # define HAVE_ADVANCED_SOCKET_FLAGS 1
-#else
-# undef HAVE_ADVANCED_SOCKET_FLAGS
+#endif
+
+/* struct ucred with SO_PEERCRED */
+#if defined(HSNET_LINUX)
+# define HAVE_STRUCT_UCRED_SO_PEERCRED 1
+#endif
+
+/* getpeereid() and sa_len in struct sockaddr */
+#if defined(HSNET_BSD) || defined(HSNET_APPLE)
+# define HAVE_GETPEEREID 1
+# define HAVE_STRUCT_SOCKADDR_SA_LEN 1
 #endif
 
 /* stdcall is for Windows 32.
