@@ -82,25 +82,25 @@ aiFlagMapping :: [(AddrInfoFlag, CInt)]
 
 aiFlagMapping =
     [
-#if HAVE_DECL_AI_ADDRCONFIG
+#ifdef AI_ADDRCONFIG
      (AI_ADDRCONFIG, #const AI_ADDRCONFIG),
 #else
      (AI_ADDRCONFIG, 0),
 #endif
-#if HAVE_DECL_AI_ALL
+#ifdef AI_ALL
      (AI_ALL, #const AI_ALL),
 #else
      (AI_ALL, 0),
 #endif
      (AI_CANONNAME, #const AI_CANONNAME),
      (AI_NUMERICHOST, #const AI_NUMERICHOST),
-#if HAVE_DECL_AI_NUMERICSERV
+#ifdef AI_NUMERICSERV
      (AI_NUMERICSERV, #const AI_NUMERICSERV),
 #else
      (AI_NUMERICSERV, 0),
 #endif
      (AI_PASSIVE, #const AI_PASSIVE),
-#if HAVE_DECL_AI_V4MAPPED
+#ifdef AI_V4MAPPED
      (AI_V4MAPPED, #const AI_V4MAPPED)
 #else
      (AI_V4MAPPED, 0)
@@ -378,16 +378,13 @@ gaiError loc rc = do
 
 gai_strerror :: CInt -> IO String
 #if defined(mingw32_HOST_OS)
--- gai_strerror is a macro in mingw, which the configure check misses,
--- and it writes to a static buffer.
+-- gai_strerror is a macro in mingw, and it writes to a static buffer.
 gai_strerror = winsockErrorString
-#elif defined(HAVE_GAI_STRERROR)
+#else
 gai_strerror n = c_gai_strerror n >>= peekCString
 
 foreign import ccall safe "gai_strerror"
     c_gai_strerror :: CInt -> IO CString
-#else
-gai_strerror n = return $ "error " ++ show n
 #endif
 
 -----------------------------------------------------------------------------

@@ -39,7 +39,7 @@ description:
     package, @network-uri@.
 
 category:           Network
-build-type:         Configure
+build-type:         Simple
 
 extra-doc-files:
     README.md
@@ -48,12 +48,6 @@ extra-doc-files:
 extra-source-files:
     examples/*.hs
     tests/*.hs
-    config.guess
-    config.sub
-    install-sh
-    configure.ac
-    configure
-    include/HsNetworkConfig.h.in
     include/HsNet.h
     include/HsNetDef.h
     include/afunix_compat.h
@@ -61,13 +55,6 @@ extra-source-files:
     cbits/initWinSock.c
     cbits/winSockErr.c
     cbits/cmsg.c
-
-extra-tmp-files:
-    config.log
-    config.status
-    autom4te.cache
-    network.buildinfo
-    include/HsNetworkConfig.h
 
 source-repository head
     type:     git

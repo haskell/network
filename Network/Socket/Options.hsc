@@ -292,7 +292,6 @@ pattern UseLoopBack    = SockOpt (-1) (-1)
 #endif
 #endif // SOL_SOCKET
 
-#if HAVE_DECL_IPPROTO_TCP
 -- | TCP_MAXSEG
 pattern MaxSegment :: SocketOption
 #ifdef TCP_MAXSEG
@@ -321,9 +320,7 @@ pattern Cork           = SockOpt (#const IPPROTO_TCP) (#const TCP_CORK)
 #else
 pattern Cork           = SockOpt (-1) (-1)
 #endif
-#endif // HAVE_DECL_IPPROTO_TCP
 
-#if HAVE_DECL_IPPROTO_IP
 -- | IP_TTL
 pattern TimeToLive :: SocketOption
 #ifdef IP_TTL
@@ -356,19 +353,17 @@ pattern RecvIPv4PktInfo  = SockOpt (-1) (-1)
 #endif
 -- | IP_DONTFRAG
 pattern DontFragment :: SocketOption
-#if HAVE_DECL_IP_DONTFRAG
+#if defined(IP_DONTFRAG)
 pattern DontFragment   = SockOpt (#const IPPROTO_IP) (#const IP_DONTFRAG)
-#elif HAVE_DECL_IP_MTU_DISCOVER
+#elif defined(IP_MTU_DISCOVER)
 pattern DontFragment   = SockOpt (#const IPPROTO_IP) (#const IP_MTU_DISCOVER)
 #else
 pattern DontFragment   = SockOpt (-1) (-1)
 #endif
-#endif // HAVE_DECL_IPPROTO_IP
 
-#if HAVE_DECL_IPPROTO_IPV6
 -- | IPV6_V6ONLY: don't use this on OpenBSD.
 pattern IPv6Only :: SocketOption
-#if HAVE_DECL_IPV6_V6ONLY
+#ifdef IPV6_V6ONLY
 pattern IPv6Only       = SockOpt (#const IPPROTO_IPV6) (#const IPV6_V6ONLY)
 #else
 pattern IPv6Only       = SockOpt (-1) (-1)
@@ -396,7 +391,6 @@ pattern RecvIPv6PktInfo = SockOpt (#const IPPROTO_IPV6) (#const IPV6_PKTINFO)
 #else
 pattern RecvIPv6PktInfo = SockOpt (-1) (-1)
 #endif
-#endif // HAVE_DECL_IPPROTO_IPV6
 
 -- | Multicast interface.
 #ifdef IP_MULTICAST_IF
