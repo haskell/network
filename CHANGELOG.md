@@ -133,6 +133,8 @@ end of the stream.
   [#667](https://github.com/haskell/network/pull/667)
 * Drop the configure script
   [#670](https://github.com/haskell/network/pull/670)
+* Map UserTimeout on Windows, macOS and FreeBSD, in milliseconds
+  [#672](https://github.com/haskell/network/pull/672)
 
 ## Version 3.2.9.0
 
