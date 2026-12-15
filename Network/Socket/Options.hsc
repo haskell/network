@@ -311,10 +311,23 @@ pattern NoDelay        = SockOpt (#const IPPROTO_TCP) (#const TCP_NODELAY)
 #else
 pattern NoDelay        = SockOpt (-1) (-1)
 #endif
--- | TCP_USER_TIMEOUT
+-- | How long sent data may stay unacknowledged before the connection is
+--   dropped: TCP_USER_TIMEOUT on Linux, TCP_MAXRTMS on Windows,
+--   TCP_RXT_CONNDROPTIME on macOS and TCP_MAXUNACKTIME on FreeBSD.
+--   'setSocketOption' and 'getSocketOption' take milliseconds on every OS;
+--   the last two count seconds, to which they round up.  'setSockOpt' and
+--   'getSockOpt' use the OS unit as it is.
 pattern UserTimeout :: SocketOption
-#ifdef TCP_USER_TIMEOUT
+#if defined(TCP_USER_TIMEOUT)
 pattern UserTimeout    = SockOpt (#const IPPROTO_TCP) (#const TCP_USER_TIMEOUT)
+#elif defined(TCP_MAXRTMS)
+pattern UserTimeout    = SockOpt (#const IPPROTO_TCP) (#const TCP_MAXRTMS)
+#elif defined(TCP_RXT_CONNDROPTIME)
+# define HSNET_USER_TIMEOUT_SECONDS 1
+pattern UserTimeout    = SockOpt (#const IPPROTO_TCP) (#const TCP_RXT_CONNDROPTIME)
+#elif defined(TCP_MAXUNACKTIME)
+# define HSNET_USER_TIMEOUT_SECONDS 1
+pattern UserTimeout    = SockOpt (#const IPPROTO_TCP) (#const TCP_MAXUNACKTIME)
 #else
 pattern UserTimeout    = SockOpt (-1) (-1)
 #endif
@@ -463,6 +476,12 @@ setSocketOption s so@Linger v = do
 #endif
 setSocketOption s so@RecvTimeOut v = setSockOpt s so $ SocketTimeout $ fromIntegral v
 setSocketOption s so@SendTimeOut v = setSockOpt s so $ SocketTimeout $ fromIntegral v
+#ifdef HSNET_USER_TIMEOUT_SECONDS
+setSocketOption s so@UserTimeout v
+    | v <= 0 = setSockOpt s so (fromIntegral v :: CInt)
+    -- milliseconds to seconds, rounding up
+    | otherwise = setSockOpt s so (fromIntegral ((v + 999) `quot` 1000) :: CInt)
+#endif
 setSocketOption s sa v = setSockOpt s sa (fromIntegral v :: CInt)
 
 -- | Set a socket option.
@@ -511,6 +530,12 @@ getSocketOption s so@RecvTimeOut = do
 getSocketOption s so@SendTimeOut = do
     SocketTimeout to <- getSockOpt s so
     return $ fromIntegral to
+#ifdef HSNET_USER_TIMEOUT_SECONDS
+getSocketOption s so@UserTimeout = do
+    n :: CInt <- getSockOpt s so
+    -- seconds to milliseconds
+    return $ fromIntegral n * 1000
+#endif
 getSocketOption s so = do
     n :: CInt <- getSockOpt s so
     return $ fromIntegral n
