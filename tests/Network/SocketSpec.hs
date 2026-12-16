@@ -15,6 +15,7 @@ import Foreign.Marshal.Alloc (allocaBytes)
 import Foreign.Ptr (castPtr)
 import Data.Maybe (fromJust)
 import Data.List (nub)
+import Foreign.C.Types (CInt)
 import Network.Socket
 import Network.Socket.ByteString
 import Network.Test.Common
@@ -25,7 +26,6 @@ import System.IO.Temp (withSystemTempDirectory)
 #if !defined(mingw32_HOST_OS)
 import System.Posix.Types (Fd(..))
 #endif
-import Foreign.C.Types ()
 import System.Timeout (timeout)
 
 import Test.Hspec
@@ -200,6 +200,15 @@ spec = do
               getSocketOption sock UserTimeout `shouldReturn` 1000
               setSocketOption sock UserTimeout 2000
               getSocketOption sock UserTimeout `shouldReturn` 2000
+              close sock
+
+        it "takes milliseconds, which are rounded up to the OS unit" $ do
+            when (isSupportedSocketOption UserTimeout) $ do
+              sock <- socket AF_INET Stream defaultProtocol
+              setSocketOption sock UserTimeout 1500
+              raw <- getSockOpt sock UserTimeout :: IO CInt
+              raw `shouldSatisfy` (`elem` [1500, 2])
+              getSocketOption sock UserTimeout `shouldReturn` (if raw == 2 then 2000 else 1500)
               close sock
 
     describe "AcceptConn" $ do
