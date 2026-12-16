@@ -1,5 +1,10 @@
 # CHANGELOG for network
 
+## Version 3.2.17.0
+
+* Map UserTimeout on Windows, macOS and FreeBSD, in milliseconds
+  [#673](https://github.com/haskell/network/pull/673)
+
 ## Version 3.2.16.0
 
 * Export AcceptConn
