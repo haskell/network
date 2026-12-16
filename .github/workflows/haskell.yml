@@ -31,6 +31,7 @@ jobs:
           - { os: macOS-latest,   ghc: '9.12' }
         # Windows needs a GHC with __IO_MANAGER_WINIO__ >= 2.
         include:
+          - { os: windows-latest, ghc: '9.12.5' }
           - { os: windows-latest, ghc: '9.14.2' }
 
     steps:
