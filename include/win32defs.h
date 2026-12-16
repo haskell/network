@@ -118,3 +118,6 @@
 #ifndef IPV6_TCLASS
 #define IPV6_TCLASS 39
 #endif
+#ifndef TCP_MAXRTMS
+#define TCP_MAXRTMS 14 // Max retransmission timeout in milliseconds.
+#endif
