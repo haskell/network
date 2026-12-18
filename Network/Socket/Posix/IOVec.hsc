@@ -4,14 +4,14 @@
 module Network.Socket.Posix.IOVec
     ( IOVec(..)
     , withIOVec
+    , iovMax
     ) where
 
 import Foreign.Marshal.Array (allocaArray)
 
 import Network.Socket.Imports
 
-#include <sys/types.h>
-#include <sys/uio.h>
+#include "HsNet.h"
 
 data IOVec = IOVec
     { iovBase :: Ptr Word8
@@ -30,6 +30,10 @@ instance Storable IOVec where
   poke p iov = do
     (#poke struct iovec, iov_base) p (iovBase iov)
     (#poke struct iovec, iov_len)  p (iovLen  iov)
+
+-- | The most IOVec one writev or sendmsg takes.
+iovMax :: Int
+iovMax = #const IOV_MAX
 
 -- | @withIOVec cs f@ executes the computation @f@, passing as argument a pair
 -- consisting of a pointer to a temporarily allocated array of pointers to
