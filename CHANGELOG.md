@@ -135,6 +135,8 @@ end of the stream.
   [#670](https://github.com/haskell/network/pull/670)
 * Map UserTimeout on Windows, macOS and FreeBSD, in milliseconds
   [#672](https://github.com/haskell/network/pull/672)
+* Turn .hsc files which need no hsc2hs into .hs
+  [#675](https://github.com/haskell/network/pull/675)
 
 ## Version 3.2.9.0
 

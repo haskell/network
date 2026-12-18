@@ -1,7 +1,6 @@
 {-# LANGUAGE CPP #-}
 
-#include "HsNet.h"
-##include "HsNetDef.h"
+#include "HsNetDef.h"
 
 module Network.Socket.Win32.HostName (
     getHostName,

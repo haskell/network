@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNet.h"
-
 -- | The POSIX parts of "Network.Socket.ByteString": gathering writes.
 module Network.Socket.Posix.ByteString (
     sendManyOnce,
@@ -25,7 +21,7 @@ sendManyOnce :: Socket -> [ByteString] -> IO Int
 sendManyOnce s cs =
     fmap fromIntegral . withIOVecfromBS cs $ \(iovsPtr, iovsLen) ->
         withFdSocket s $ \fd -> do
-            let len = fromIntegral $ min iovsLen (#const IOV_MAX)
+            let len = fromIntegral $ min iovsLen iovMax
             throwSocketErrorWaitWrite s "Network.Socket.ByteString.sendMany" $
                 c_writev fd iovsPtr len
 

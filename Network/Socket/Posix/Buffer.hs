@@ -1,7 +1,4 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
-
-##include "HsNetDef.h"
 
 module Network.Socket.Posix.Buffer (
     sendBufTo
