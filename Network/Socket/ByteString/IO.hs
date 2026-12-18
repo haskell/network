@@ -1,7 +1,6 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE OverloadedStrings #-}
-
-#include "HsNet.h"
 
 -- |
 -- Module      : Network.Socket.ByteString.IO

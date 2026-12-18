@@ -3,8 +3,6 @@ module Network.Socket.Posix.HostName (
 )
 where
 
-#include "HsNet.h"
-
 import Foreign.C.Error
 import Foreign.C.String
 import Foreign.C.Types
