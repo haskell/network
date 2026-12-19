@@ -20,6 +20,9 @@ import Network.Socket.Imports
 import Network.Socket.Internal
 import Network.Socket.Syscall
 import Network.Socket.Types
+#if defined(mingw32_HOST_OS)
+import Network.Socket.Win32.Internal (winsockErrorString)
+#endif
 
 -----------------------------------------------------------------------------
 

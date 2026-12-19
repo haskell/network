@@ -43,13 +43,6 @@ module Network.Socket.Internal
     -- * Annotating errors
     , annotateIOException
 
-#if defined(mingw32_HOST_OS)
-    -- * Windows only
-    , P.c_getLastError
-    , P.winsockErrorString
-    , P.throwSocketErrorIfMinus1ButRetry
-#endif
-
     -- * Initialization
     , withSocketsDo
 
