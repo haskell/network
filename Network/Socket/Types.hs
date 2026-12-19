@@ -8,8 +8,7 @@
 {-# LANGUAGE StandaloneDeriving #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
 
-#include "HsNet.h"
-##include "HsNetDef.h"
+#include "HsNetDef.h"
 
 module Network.Socket.Types (
     -- * Socket type
@@ -97,7 +96,7 @@ import Foreign.Marshal.Alloc
 import GHC.Conc (closeFdWith)
 import System.Posix.Types (Fd)
 import Control.DeepSeq (NFData (..))
-import GHC.Exts (touch##)
+import GHC.Exts (touch#)
 import GHC.IORef (IORef (..))
 import GHC.STRef (STRef (..))
 import GHC.IO (IO (..))
@@ -106,6 +105,7 @@ import qualified Text.Read as P
 
 import Foreign.Marshal.Array
 
+import Network.Socket.Cbits
 import Network.Socket.Imports
 
 ----- readshow module import
@@ -180,7 +180,7 @@ touch (IORef (STRef mutVar)) =
   -- to work. There's talk of replacing the touch# primop with one
   -- that works better with the optimizer. But this seems to be the
   -- "right" way to do it for now.
-  IO $ \s -> (## touch## mutVar s, () ##)
+  IO $ \s -> (# touch# mutVar s, () #)
 
 -- | Get a file descriptor from a 'Socket'. The socket will never
 -- be closed automatically before @withFdSocket@ completes, but
@@ -241,7 +241,7 @@ mkSocket fd = do
 
 invalidSocket :: CSocket
 #if defined(mingw32_HOST_OS)
-invalidSocket = #const INVALID_SOCKET
+invalidSocket = c_INVALID_SOCKET
 #else
 invalidSocket = -1
 #endif
@@ -347,7 +347,7 @@ defaultProtocol = 0
 -- There are a few possible ways to do this.  The first is convert the
 -- structs used in the C library into an equivalent Haskell type. An
 -- other possible implementation is to keep all the internals in the C
--- code and use an Int## and a status flag. The second method is used
+-- code and use an Int# and a status flag. The second method is used
 -- here since a lot of the C structures are not required to be
 -- manipulated.
 
@@ -395,43 +395,23 @@ pattern NoSocketType         = SocketType 0
 
 -- | @SOCK_STREAM@: A reliable, connected byte stream, e.g. TCP.
 pattern Stream              :: SocketType
-#ifdef SOCK_STREAM
-pattern Stream               = SocketType (#const SOCK_STREAM)
-#else
-pattern Stream               = UnsupportedSocketType
-#endif
+pattern Stream               = SocketType C_SOCK_STREAM
 
 -- | @SOCK_DGRAM@: Datagrams, connectionless and unreliable, e.g. UDP.
 pattern Datagram            :: SocketType
-#ifdef SOCK_DGRAM
-pattern Datagram             = SocketType (#const SOCK_DGRAM)
-#else
-pattern Datagram             = UnsupportedSocketType
-#endif
+pattern Datagram             = SocketType C_SOCK_DGRAM
 
 -- | @SOCK_RAW@: Raw access to a network protocol.
 pattern Raw                 :: SocketType
-#ifdef SOCK_RAW
-pattern Raw                  = SocketType (#const SOCK_RAW)
-#else
-pattern Raw                  = UnsupportedSocketType
-#endif
+pattern Raw                  = SocketType C_SOCK_RAW
 
 -- | @SOCK_RDM@: Reliably delivered messages, in no particular order.
 pattern RDM                 :: SocketType
-#ifdef SOCK_RDM
-pattern RDM                  = SocketType (#const SOCK_RDM)
-#else
-pattern RDM                  = UnsupportedSocketType
-#endif
+pattern RDM                  = SocketType C_SOCK_RDM
 
 -- | @SOCK_SEQPACKET@: A reliable, connected stream of records.
 pattern SeqPacket           :: SocketType
-#ifdef SOCK_SEQPACKET
-pattern SeqPacket            = SocketType (#const SOCK_SEQPACKET)
-#else
-pattern SeqPacket            = UnsupportedSocketType
-#endif
+pattern SeqPacket            = SocketType C_SOCK_SEQPACKET
 
 ------------------------------------------------------------------------
 -- Protocol Families.
@@ -487,527 +467,267 @@ pattern UnsupportedFamily   = Family (-1)
 
 -- | unspecified
 pattern AF_UNSPEC          :: Family
-pattern AF_UNSPEC           = Family (#const AF_UNSPEC)
+pattern AF_UNSPEC           = Family C_AF_UNSPEC
 
 -- | UNIX-domain
 pattern AF_UNIX            :: Family
-#ifdef AF_UNIX
-pattern AF_UNIX             = Family (#const AF_UNIX)
-#else
-pattern AF_UNIX             = Family (-1)
-#endif
+pattern AF_UNIX             = Family C_AF_UNIX
 
 -- | Internet Protocol version 4
 pattern AF_INET            :: Family
-#ifdef AF_INET
-pattern AF_INET             = Family (#const AF_INET)
-#else
-pattern AF_INET             = Family (-1)
-#endif
+pattern AF_INET             = Family C_AF_INET
 
 -- | Internet Protocol version 6
 pattern AF_INET6           :: Family
-#ifdef AF_INET6
-pattern AF_INET6            = Family (#const AF_INET6)
-#else
-pattern AF_INET6            = Family (-1)
-#endif
+pattern AF_INET6            = Family C_AF_INET6
 
 -- | Arpanet imp addresses
 pattern AF_IMPLINK         :: Family
-#ifdef AF_IMPLINK
-pattern AF_IMPLINK          = Family (#const AF_IMPLINK)
-#else
-pattern AF_IMPLINK          = Family (-1)
-#endif
+pattern AF_IMPLINK          = Family C_AF_IMPLINK
 
 -- | pup protocols: e.g. BSP
 pattern AF_PUP             :: Family
-#ifdef AF_PUP
-pattern AF_PUP              = Family (#const AF_PUP)
-#else
-pattern AF_PUP              = Family (-1)
-#endif
+pattern AF_PUP              = Family C_AF_PUP
 
 -- | mit CHAOS protocols
 pattern AF_CHAOS           :: Family
-#ifdef AF_CHAOS
-pattern AF_CHAOS            = Family (#const AF_CHAOS)
-#else
-pattern AF_CHAOS            = Family (-1)
-#endif
+pattern AF_CHAOS            = Family C_AF_CHAOS
 
 -- | XEROX NS protocols
 pattern AF_NS              :: Family
-#ifdef AF_NS
-pattern AF_NS               = Family (#const AF_NS)
-#else
-pattern AF_NS               = Family (-1)
-#endif
+pattern AF_NS               = Family C_AF_NS
 
 -- | nbs protocols
 pattern AF_NBS             :: Family
-#ifdef AF_NBS
-pattern AF_NBS              = Family (#const AF_NBS)
-#else
-pattern AF_NBS              = Family (-1)
-#endif
+pattern AF_NBS              = Family C_AF_NBS
 
 -- | european computer manufacturers
 pattern AF_ECMA            :: Family
-#ifdef AF_ECMA
-pattern AF_ECMA             = Family (#const AF_ECMA)
-#else
-pattern AF_ECMA             = Family (-1)
-#endif
+pattern AF_ECMA             = Family C_AF_ECMA
 
 -- | datakit protocols
 pattern AF_DATAKIT         :: Family
-#ifdef AF_DATAKIT
-pattern AF_DATAKIT          = Family (#const AF_DATAKIT)
-#else
-pattern AF_DATAKIT          = Family (-1)
-#endif
+pattern AF_DATAKIT          = Family C_AF_DATAKIT
 
 -- | CCITT protocols, X.25 etc
 pattern AF_CCITT           :: Family
-#ifdef AF_CCITT
-pattern AF_CCITT            = Family (#const AF_CCITT)
-#else
-pattern AF_CCITT            = Family (-1)
-#endif
+pattern AF_CCITT            = Family C_AF_CCITT
 
 -- | IBM SNA
 pattern AF_SNA             :: Family
-#ifdef AF_SNA
-pattern AF_SNA              = Family (#const AF_SNA)
-#else
-pattern AF_SNA              = Family (-1)
-#endif
+pattern AF_SNA              = Family C_AF_SNA
 
 -- | DECnet
 pattern AF_DECnet          :: Family
-#ifdef AF_DECnet
-pattern AF_DECnet           = Family (#const AF_DECnet)
-#else
-pattern AF_DECnet           = Family (-1)
-#endif
+pattern AF_DECnet           = Family C_AF_DECnet
 
 -- | Direct data link interface
 pattern AF_DLI             :: Family
-#ifdef AF_DLI
-pattern AF_DLI              = Family (#const AF_DLI)
-#else
-pattern AF_DLI              = Family (-1)
-#endif
+pattern AF_DLI              = Family C_AF_DLI
 
 -- | LAT
 pattern AF_LAT             :: Family
-#ifdef AF_LAT
-pattern AF_LAT              = Family (#const AF_LAT)
-#else
-pattern AF_LAT              = Family (-1)
-#endif
+pattern AF_LAT              = Family C_AF_LAT
 
 -- | NSC Hyperchannel
 pattern AF_HYLINK          :: Family
-#ifdef AF_HYLINK
-pattern AF_HYLINK           = Family (#const AF_HYLINK)
-#else
-pattern AF_HYLINK           = Family (-1)
-#endif
+pattern AF_HYLINK           = Family C_AF_HYLINK
 
 -- | Apple Talk
 pattern AF_APPLETALK       :: Family
-#ifdef AF_APPLETALK
-pattern AF_APPLETALK        = Family (#const AF_APPLETALK)
-#else
-pattern AF_APPLETALK        = Family (-1)
-#endif
+pattern AF_APPLETALK        = Family C_AF_APPLETALK
 
 -- | Internal Routing Protocol (aka AF_NETLINK)
 pattern AF_ROUTE           :: Family
-#ifdef AF_ROUTE
-pattern AF_ROUTE            = Family (#const AF_ROUTE)
-#else
-pattern AF_ROUTE            = Family (-1)
-#endif
+pattern AF_ROUTE            = Family C_AF_ROUTE
 
 -- | NetBios-style addresses
 pattern AF_NETBIOS         :: Family
-#ifdef AF_NETBIOS
-pattern AF_NETBIOS          = Family (#const AF_NETBIOS)
-#else
-pattern AF_NETBIOS          = Family (-1)
-#endif
+pattern AF_NETBIOS          = Family C_AF_NETBIOS
 
 -- | Network Interface Tap
 pattern AF_NIT             :: Family
-#ifdef AF_NIT
-pattern AF_NIT              = Family (#const AF_NIT)
-#else
-pattern AF_NIT              = Family (-1)
-#endif
+pattern AF_NIT              = Family C_AF_NIT
 
 -- | IEEE 802.2, also ISO 8802
 pattern AF_802             :: Family
-#ifdef AF_802
-pattern AF_802              = Family (#const AF_802)
-#else
-pattern AF_802              = Family (-1)
-#endif
+pattern AF_802              = Family C_AF_802
 
 -- | ISO protocols
 pattern AF_ISO             :: Family
-#ifdef AF_ISO
-pattern AF_ISO              = Family (#const AF_ISO)
-#else
-pattern AF_ISO              = Family (-1)
-#endif
+pattern AF_ISO              = Family C_AF_ISO
 
 -- | umbrella of all families used by OSI
 pattern AF_OSI             :: Family
-#ifdef AF_OSI
-pattern AF_OSI              = Family (#const AF_OSI)
-#else
-pattern AF_OSI              = Family (-1)
-#endif
+pattern AF_OSI              = Family C_AF_OSI
 
 -- | DNA Network Management
 pattern AF_NETMAN          :: Family
-#ifdef AF_NETMAN
-pattern AF_NETMAN           = Family (#const AF_NETMAN)
-#else
-pattern AF_NETMAN           = Family (-1)
-#endif
+pattern AF_NETMAN           = Family C_AF_NETMAN
 
 -- | CCITT X.25
 pattern AF_X25             :: Family
-#ifdef AF_X25
-pattern AF_X25              = Family (#const AF_X25)
-#else
-pattern AF_X25              = Family (-1)
-#endif
+pattern AF_X25              = Family C_AF_X25
 
 -- | AX25
 pattern AF_AX25            :: Family
-#ifdef AF_AX25
-pattern AF_AX25             = Family (#const AF_AX25)
-#else
-pattern AF_AX25             = Family (-1)
-#endif
+pattern AF_AX25             = Family C_AF_AX25
 
 -- | AFI
 pattern AF_OSINET          :: Family
-#ifdef AF_OSINET
-pattern AF_OSINET           = Family (#const AF_OSINET)
-#else
-pattern AF_OSINET           = Family (-1)
-#endif
+pattern AF_OSINET           = Family C_AF_OSINET
 
 -- | US Government OSI
 pattern AF_GOSSIP          :: Family
-#ifdef AF_GOSSIP
-pattern AF_GOSSIP           = Family (#const AF_GOSSIP)
-#else
-pattern AF_GOSSIP           = Family (-1)
-#endif
+pattern AF_GOSSIP           = Family C_AF_GOSSIP
 
 -- | Novell Internet Protocol
 pattern AF_IPX             :: Family
-#ifdef AF_IPX
-pattern AF_IPX              = Family (#const AF_IPX)
-#else
-pattern AF_IPX              = Family (-1)
-#endif
+pattern AF_IPX              = Family C_AF_IPX
 
 -- | eXpress Transfer Protocol (no AF)
 pattern Pseudo_AF_XTP      :: Family
-#ifdef Pseudo_AF_XTP
-pattern Pseudo_AF_XTP       = Family (#const Pseudo_AF_XTP)
-#else
-pattern Pseudo_AF_XTP       = Family (-1)
-#endif
+pattern Pseudo_AF_XTP       = Family C_Pseudo_AF_XTP
 
 -- | Common Trace Facility
 pattern AF_CTF             :: Family
-#ifdef AF_CTF
-pattern AF_CTF              = Family (#const AF_CTF)
-#else
-pattern AF_CTF              = Family (-1)
-#endif
+pattern AF_CTF              = Family C_AF_CTF
 
 -- | Wide Area Network protocols
 pattern AF_WAN             :: Family
-#ifdef AF_WAN
-pattern AF_WAN              = Family (#const AF_WAN)
-#else
-pattern AF_WAN              = Family (-1)
-#endif
+pattern AF_WAN              = Family C_AF_WAN
 
 -- | SGI Data Link for DLPI
 pattern AF_SDL             :: Family
-#ifdef AF_SDL
-pattern AF_SDL              = Family (#const AF_SDL)
-#else
-pattern AF_SDL              = Family (-1)
-#endif
+pattern AF_SDL              = Family C_AF_SDL
 
 -- | Netware
 pattern AF_NETWARE         :: Family
-#ifdef AF_NETWARE
-pattern AF_NETWARE          = Family (#const AF_NETWARE)
-#else
-pattern AF_NETWARE          = Family (-1)
-#endif
+pattern AF_NETWARE          = Family C_AF_NETWARE
 
 -- | NDD
 pattern AF_NDD             :: Family
-#ifdef AF_NDD
-pattern AF_NDD              = Family (#const AF_NDD)
-#else
-pattern AF_NDD              = Family (-1)
-#endif
+pattern AF_NDD              = Family C_AF_NDD
 
 -- | Debugging use only
 pattern AF_INTF            :: Family
-#ifdef AF_INTF
-pattern AF_INTF             = Family (#const AF_INTF)
-#else
-pattern AF_INTF             = Family (-1)
-#endif
+pattern AF_INTF             = Family C_AF_INTF
 
 -- | connection-oriented IP, aka ST II
 pattern AF_COIP            :: Family
-#ifdef AF_COIP
-pattern AF_COIP             = Family (#const AF_COIP)
-#else
-pattern AF_COIP             = Family (-1)
-#endif
+pattern AF_COIP             = Family C_AF_COIP
 
 -- | Computer Network Technology
 pattern AF_CNT             :: Family
-#ifdef AF_CNT
-pattern AF_CNT              = Family (#const AF_CNT)
-#else
-pattern AF_CNT              = Family (-1)
-#endif
+pattern AF_CNT              = Family C_AF_CNT
 
 -- | Help Identify RTIP packets
 pattern Pseudo_AF_RTIP     :: Family
-#ifdef Pseudo_AF_RTIP
-pattern Pseudo_AF_RTIP      = Family (#const Pseudo_AF_RTIP)
-#else
-pattern Pseudo_AF_RTIP      = Family (-1)
-#endif
+pattern Pseudo_AF_RTIP      = Family C_Pseudo_AF_RTIP
 
 -- | Help Identify PIP packets
 pattern Pseudo_AF_PIP      :: Family
-#ifdef Pseudo_AF_PIP
-pattern Pseudo_AF_PIP       = Family (#const Pseudo_AF_PIP)
-#else
-pattern Pseudo_AF_PIP       = Family (-1)
-#endif
+pattern Pseudo_AF_PIP       = Family C_Pseudo_AF_PIP
 
 -- | Simple Internet Protocol
 pattern AF_SIP             :: Family
-#ifdef AF_SIP
-pattern AF_SIP              = Family (#const AF_SIP)
-#else
-pattern AF_SIP              = Family (-1)
-#endif
+pattern AF_SIP              = Family C_AF_SIP
 
 -- | Integrated Services Digital Network
 pattern AF_ISDN            :: Family
-#ifdef AF_ISDN
-pattern AF_ISDN             = Family (#const AF_ISDN)
-#else
-pattern AF_ISDN             = Family (-1)
-#endif
+pattern AF_ISDN             = Family C_AF_ISDN
 
 -- | Internal key-management function
 pattern Pseudo_AF_KEY      :: Family
-#ifdef Pseudo_AF_KEY
-pattern Pseudo_AF_KEY       = Family (#const Pseudo_AF_KEY)
-#else
-pattern Pseudo_AF_KEY       = Family (-1)
-#endif
+pattern Pseudo_AF_KEY       = Family C_Pseudo_AF_KEY
 
 -- | native ATM access
 pattern AF_NATM            :: Family
-#ifdef AF_NATM
-pattern AF_NATM             = Family (#const AF_NATM)
-#else
-pattern AF_NATM             = Family (-1)
-#endif
+pattern AF_NATM             = Family C_AF_NATM
 
 -- | ARP (RFC 826)
 pattern AF_ARP             :: Family
-#ifdef AF_ARP
-pattern AF_ARP              = Family (#const AF_ARP)
-#else
-pattern AF_ARP              = Family (-1)
-#endif
+pattern AF_ARP              = Family C_AF_ARP
 
 -- | Used by BPF to not rewrite hdrs in iface output
 pattern Pseudo_AF_HDRCMPLT :: Family
-#ifdef Pseudo_AF_HDRCMPLT
-pattern Pseudo_AF_HDRCMPLT  = Family (#const Pseudo_AF_HDRCMPLT)
-#else
-pattern Pseudo_AF_HDRCMPLT  = Family (-1)
-#endif
+pattern Pseudo_AF_HDRCMPLT  = Family C_Pseudo_AF_HDRCMPLT
 
 -- | ENCAP
 pattern AF_ENCAP           :: Family
-#ifdef AF_ENCAP
-pattern AF_ENCAP            = Family (#const AF_ENCAP)
-#else
-pattern AF_ENCAP            = Family (-1)
-#endif
+pattern AF_ENCAP            = Family C_AF_ENCAP
 
 -- | Link layer interface
 pattern AF_LINK            :: Family
-#ifdef AF_LINK
-pattern AF_LINK             = Family (#const AF_LINK)
-#else
-pattern AF_LINK             = Family (-1)
-#endif
+pattern AF_LINK             = Family C_AF_LINK
 
 -- | Link layer interface
 pattern AF_RAW             :: Family
-#ifdef AF_RAW
-pattern AF_RAW              = Family (#const AF_RAW)
-#else
-pattern AF_RAW              = Family (-1)
-#endif
+pattern AF_RAW              = Family C_AF_RAW
 
 -- | raw interface
 pattern AF_RIF             :: Family
-#ifdef AF_RIF
-pattern AF_RIF              = Family (#const AF_RIF)
-#else
-pattern AF_RIF              = Family (-1)
-#endif
+pattern AF_RIF              = Family C_AF_RIF
 
 -- | Amateur radio NetROM
 pattern AF_NETROM          :: Family
-#ifdef AF_NETROM
-pattern AF_NETROM           = Family (#const AF_NETROM)
-#else
-pattern AF_NETROM           = Family (-1)
-#endif
+pattern AF_NETROM           = Family C_AF_NETROM
 
 -- | multiprotocol bridge
 pattern AF_BRIDGE          :: Family
-#ifdef AF_BRIDGE
-pattern AF_BRIDGE           = Family (#const AF_BRIDGE)
-#else
-pattern AF_BRIDGE           = Family (-1)
-#endif
+pattern AF_BRIDGE           = Family C_AF_BRIDGE
 
 -- | ATM PVCs
 pattern AF_ATMPVC          :: Family
-#ifdef AF_ATMPVC
-pattern AF_ATMPVC           = Family (#const AF_ATMPVC)
-#else
-pattern AF_ATMPVC           = Family (-1)
-#endif
+pattern AF_ATMPVC           = Family C_AF_ATMPVC
 
 -- | Amateur Radio X.25 PLP
 pattern AF_ROSE            :: Family
-#ifdef AF_ROSE
-pattern AF_ROSE             = Family (#const AF_ROSE)
-#else
-pattern AF_ROSE             = Family (-1)
-#endif
+pattern AF_ROSE             = Family C_AF_ROSE
 
 -- | Netbeui 802.2LLC
 pattern AF_NETBEUI         :: Family
-#ifdef AF_NETBEUI
-pattern AF_NETBEUI          = Family (#const AF_NETBEUI)
-#else
-pattern AF_NETBEUI          = Family (-1)
-#endif
+pattern AF_NETBEUI          = Family C_AF_NETBEUI
 
 -- | Security callback pseudo AF
 pattern AF_SECURITY        :: Family
-#ifdef AF_SECURITY
-pattern AF_SECURITY         = Family (#const AF_SECURITY)
-#else
-pattern AF_SECURITY         = Family (-1)
-#endif
+pattern AF_SECURITY         = Family C_AF_SECURITY
 
 -- | Packet family
 pattern AF_PACKET          :: Family
-#ifdef AF_PACKET
-pattern AF_PACKET           = Family (#const AF_PACKET)
-#else
-pattern AF_PACKET           = Family (-1)
-#endif
+pattern AF_PACKET           = Family C_AF_PACKET
 
 -- | Ash
 pattern AF_ASH             :: Family
-#ifdef AF_ASH
-pattern AF_ASH              = Family (#const AF_ASH)
-#else
-pattern AF_ASH              = Family (-1)
-#endif
+pattern AF_ASH              = Family C_AF_ASH
 
 -- | Acorn Econet
 pattern AF_ECONET          :: Family
-#ifdef AF_ECONET
-pattern AF_ECONET           = Family (#const AF_ECONET)
-#else
-pattern AF_ECONET           = Family (-1)
-#endif
+pattern AF_ECONET           = Family C_AF_ECONET
 
 -- | ATM SVCs
 pattern AF_ATMSVC          :: Family
-#ifdef AF_ATMSVC
-pattern AF_ATMSVC           = Family (#const AF_ATMSVC)
-#else
-pattern AF_ATMSVC           = Family (-1)
-#endif
+pattern AF_ATMSVC           = Family C_AF_ATMSVC
 
 -- | IRDA sockets
 pattern AF_IRDA            :: Family
-#ifdef AF_IRDA
-pattern AF_IRDA             = Family (#const AF_IRDA)
-#else
-pattern AF_IRDA             = Family (-1)
-#endif
+pattern AF_IRDA             = Family C_AF_IRDA
 
 -- | PPPoX sockets
 pattern AF_PPPOX           :: Family
-#ifdef AF_PPPOX
-pattern AF_PPPOX            = Family (#const AF_PPPOX)
-#else
-pattern AF_PPPOX            = Family (-1)
-#endif
+pattern AF_PPPOX            = Family C_AF_PPPOX
 
 -- | Wanpipe API sockets
 pattern AF_WANPIPE         :: Family
-#ifdef AF_WANPIPE
-pattern AF_WANPIPE          = Family (#const AF_WANPIPE)
-#else
-pattern AF_WANPIPE          = Family (-1)
-#endif
+pattern AF_WANPIPE          = Family C_AF_WANPIPE
 
 -- | bluetooth sockets
 pattern AF_BLUETOOTH       :: Family
-#ifdef AF_BLUETOOTH
-pattern AF_BLUETOOTH        = Family (#const AF_BLUETOOTH)
-#else
-pattern AF_BLUETOOTH        = Family (-1)
-#endif
+pattern AF_BLUETOOTH        = Family C_AF_BLUETOOTH
 
 -- | Controller Area Network
 pattern AF_CAN             :: Family
-#ifdef AF_CAN
-pattern AF_CAN              = Family (#const AF_CAN)
-#else
-pattern AF_CAN              = Family (-1)
-#endif
+pattern AF_CAN              = Family C_AF_CAN
 
 ------------------------------------------------------------------------
 -- Port Numbers
@@ -1229,13 +949,6 @@ instance SocketAddress SockAddr where
     pokeSocketAddress   = pokeSockAddr
     peekSocketAddressLen = peekSockAddrLen
 
-#if defined(mingw32_HOST_OS)
-type CSaFamily = (#type unsigned short)
-#elif defined(darwin_HOST_OS)
-type CSaFamily = (#type u_char)
-#else
-type CSaFamily = (#type sa_family_t)
-#endif
 
 -- | Computes the storage requirements (in bytes) of the given
 -- 'SockAddr'.  This function differs from 'Foreign.Storable.sizeOf'
@@ -1255,13 +968,13 @@ sizeOfSockAddr :: SockAddr -> Int
 -- first (addrlen - sizeof(sa_family_t)) bytes of sun_path."
 sizeOfSockAddr (SockAddrUnix path) =
     case path of
-        '\0':_ -> (#const sizeof(sa_family_t)) + length path
-        _      -> #const sizeof(struct sockaddr_un)
+        '\0':_ -> size_sa_family_t + length path
+        _      -> size_sockaddr_un
 # else
-sizeOfSockAddr SockAddrUnix{}  = #const sizeof(struct sockaddr_un)
+sizeOfSockAddr SockAddrUnix{}  = size_sockaddr_un
 # endif
-sizeOfSockAddr SockAddrInet{}  = #const sizeof(struct sockaddr_in)
-sizeOfSockAddr SockAddrInet6{} = #const sizeof(struct sockaddr_in6)
+sizeOfSockAddr SockAddrInet{}  = size_sockaddr_in
+sizeOfSockAddr SockAddrInet6{} = size_sockaddr_in6
 
 -- The combination of "-XString" and inlining results in a bug where
 -- "sz" is always 0.
@@ -1277,8 +990,6 @@ withSockAddr addr f = do
 -- structure, and attempting to do so could overflow the allocated storage
 -- space.  This constant holds the maximum allowable path length.
 --
-unixPathMax :: Int
-unixPathMax = #const sizeof(((struct sockaddr_un *)NULL)->sun_path)
 
 -- We can't write an instance of 'Storable' for 'SockAddr' because
 -- @sockaddr@ is a sum type of variable size but
@@ -1297,47 +1008,47 @@ pokeSockAddr p sa@(SockAddrUnix path) = do
       <> ", length " <> show len <> ", unixPathMax " <> show unixPathMax
     zeroMemory p $ fromIntegral $ sizeOfSockAddr sa
 # if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
-    (#poke struct sockaddr_un, sun_len) p ((#const sizeof(struct sockaddr_un)) :: Word8)
+    pokeByteOff p off_sockaddr_un_len (fromIntegral size_sockaddr_un :: Word8)
 # endif
-    (#poke struct sockaddr_un, sun_family) p ((#const AF_UNIX) :: CSaFamily)
+    pokeByteOff p off_sockaddr_un_family (C_AF_UNIX :: CSaFamily)
     -- the buffer is already filled with nulls.
-    pokeArray ((#ptr struct sockaddr_un, sun_path) p) pathC
+    pokeArray (p `plusPtr` off_sockaddr_un_path) pathC
 pokeSockAddr p (SockAddrInet port addr) = do
-    zeroMemory p (#const sizeof(struct sockaddr_in))
+    zeroMemory p (fromIntegral size_sockaddr_in)
 #if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
-    (#poke struct sockaddr_in, sin_len) p ((#const sizeof(struct sockaddr_in)) :: Word8)
+    pokeByteOff p off_sockaddr_in_len (fromIntegral size_sockaddr_in :: Word8)
 #endif
-    (#poke struct sockaddr_in, sin_family) p ((#const AF_INET) :: CSaFamily)
-    (#poke struct sockaddr_in, sin_port) p port
-    (#poke struct sockaddr_in, sin_addr) p addr
+    pokeByteOff p off_sockaddr_in_family (C_AF_INET :: CSaFamily)
+    pokeByteOff p off_sockaddr_in_port port
+    pokeByteOff p off_sockaddr_in_addr addr
 pokeSockAddr p (SockAddrInet6 port flow addr scope) = do
-    zeroMemory p (#const sizeof(struct sockaddr_in6))
+    zeroMemory p (fromIntegral size_sockaddr_in6)
 # if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
-    (#poke struct sockaddr_in6, sin6_len) p ((#const sizeof(struct sockaddr_in6)) :: Word8)
+    pokeByteOff p off_sockaddr_in6_len (fromIntegral size_sockaddr_in6 :: Word8)
 # endif
-    (#poke struct sockaddr_in6, sin6_family) p ((#const AF_INET6) :: CSaFamily)
-    (#poke struct sockaddr_in6, sin6_port) p port
-    (#poke struct sockaddr_in6, sin6_flowinfo) p flow
-    (#poke struct sockaddr_in6, sin6_addr) p (In6Addr addr)
-    (#poke struct sockaddr_in6, sin6_scope_id) p scope
+    pokeByteOff p off_sockaddr_in6_family (C_AF_INET6 :: CSaFamily)
+    pokeByteOff p off_sockaddr_in6_port port
+    pokeByteOff p off_sockaddr_in6_flowinfo flow
+    pokeByteOff p off_sockaddr_in6_addr (In6Addr addr)
+    pokeByteOff p off_sockaddr_in6_scope_id scope
 
 -- | Read a 'SockAddr' from the given memory location.
 peekSockAddr :: Ptr SockAddr -> IO SockAddr
 peekSockAddr p = do
-  family <- (#peek struct sockaddr, sa_family) p
+  family <- peekByteOff p off_sockaddr_sa_family
   case family :: CSaFamily of
-    (#const AF_UNIX) -> do
-        str <- peekCAString ((#ptr struct sockaddr_un, sun_path) p)
+    C_AF_UNIX -> do
+        str <- peekCAString (p `plusPtr` off_sockaddr_un_path)
         return (SockAddrUnix str)
-    (#const AF_INET) -> do
-        addr <- (#peek struct sockaddr_in, sin_addr) p
-        port <- (#peek struct sockaddr_in, sin_port) p
+    C_AF_INET -> do
+        addr <- peekByteOff p off_sockaddr_in_addr
+        port <- peekByteOff p off_sockaddr_in_port
         return (SockAddrInet port addr)
-    (#const AF_INET6) -> do
-        port <- (#peek struct sockaddr_in6, sin6_port) p
-        flow <- (#peek struct sockaddr_in6, sin6_flowinfo) p
-        In6Addr addr <- (#peek struct sockaddr_in6, sin6_addr) p
-        scope <- (#peek struct sockaddr_in6, sin6_scope_id) p
+    C_AF_INET6 -> do
+        port <- peekByteOff p off_sockaddr_in6_port
+        flow <- peekByteOff p off_sockaddr_in6_flowinfo
+        In6Addr addr <- peekByteOff p off_sockaddr_in6_addr
+        scope <- peekByteOff p off_sockaddr_in6_scope_id
         return (SockAddrInet6 port flow addr scope)
     _ -> ioError $ userError $
       "Network.Socket.Types.peekSockAddr: address family '" ++
@@ -1350,14 +1061,14 @@ peekSockAddrLen :: Ptr SockAddr -> Int -> IO SockAddr
 peekSockAddrLen p len
   | len < familyEnd = return (SockAddrUnix "")
   | otherwise = do
-      family <- (#peek struct sockaddr, sa_family) p
+      family <- peekByteOff p off_sockaddr_sa_family
       case family :: CSaFamily of
-        (#const AF_UNIX) -> SockAddrUnix <$> peekSunPath
-            ((#ptr struct sockaddr_un, sun_path) p)
-            (min unixPathMax (len - (#offset struct sockaddr_un, sun_path)))
+        C_AF_UNIX -> SockAddrUnix <$> peekSunPath
+            (p `plusPtr` off_sockaddr_un_path)
+            (min unixPathMax (len - off_sockaddr_un_path))
         _ -> peekSockAddr p
   where
-    familyEnd = (#offset struct sockaddr, sa_family) + sizeOf (0 :: CSaFamily)
+    familyEnd = off_sockaddr_sa_family + sizeOf (0 :: CSaFamily)
 
 -- A path ends at NUL or at the length.  A Linux abstract address starts
 -- with NUL and ends only at the length.
@@ -1433,7 +1144,7 @@ tupleToHostAddress6 (w7, w6, w5, w4, w3, w2, w1, w0) =
 -- only portably rely on an 8-bit field, s6_addr.
 
 s6_addr_offset :: Int
-s6_addr_offset = (#offset struct in6_addr, s6_addr)
+s6_addr_offset = off_in6_addr_s6_addr
 
 peek32 :: Ptr a -> Int -> IO Word32
 peek32 p i0 = do
@@ -1460,8 +1171,8 @@ poke32 p i0 a = do
 newtype In6Addr = In6Addr HostAddress6
 
 instance Storable In6Addr where
-    sizeOf    ~_ = #const sizeof(struct in6_addr)
-    alignment ~_ = #alignment struct in6_addr
+    sizeOf    ~_ = size_in6_addr
+    alignment ~_ = align_in6_addr
 
     peek p = do
         a <- peek32 p 0
@@ -1619,16 +1330,16 @@ data MulticastGroup = MulticastGroup
     } deriving (Show, Eq)
 
 instance Storable MulticastGroup where
-    sizeOf ~_ = #size struct ip_mreq
-    alignment ~_ = #alignment struct ip_mreq
+    sizeOf ~_ = size_ip_mreq
+    alignment ~_ = align_ip_mreq
     peek p = do
-        g <- (#peek struct ip_mreq, imr_multiaddr) p
-        l <- (#peek struct ip_mreq, imr_interface) p
+        g <- peekByteOff p off_ip_mreq_multiaddr
+        l <- peekByteOff p off_ip_mreq_interface
         pure . MulticastGroup g $ case l of
             0 -> Nothing
             loc -> Just loc
     poke p (MulticastGroup g l) = do
-        (#poke struct ip_mreq, imr_multiaddr) p g
-        (#poke struct ip_mreq, imr_interface) p (case l of
+        pokeByteOff p off_ip_mreq_multiaddr g
+        pokeByteOff p off_ip_mreq_interface (case l of
             Nothing -> 0
             Just loc -> loc)

@@ -2,29 +2,25 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
-{-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeApplications #-}
 
-module Network.Socket.Win32.Cmsg where
-
-#include "HsNet.h"
+module Network.Socket.Posix.Cmsg where
 
 import Data.ByteString.Internal
-import System.Posix.Types (Fd(..))
 import Foreign.ForeignPtr
+import Foreign.Marshal.Array (peekArray, pokeArray)
 import System.IO.Unsafe (unsafeDupablePerformIO)
+import System.Posix.Types (Fd(..))
 
+import Network.Socket.Cbits
 import Network.Socket.Imports
 import Network.Socket.Types
 import Network.Socket.ReadShow
 
 import qualified Text.Read as P
-
-type DWORD = Word32
-type ULONG = Word32
 
 -- | Control message (ancillary data) including a pair of level and type.
 data Cmsg = Cmsg {
@@ -48,44 +44,40 @@ pattern UnsupportedCmsgId = CmsgId (-1) (-1)
 
 -- | The identifier for 'IPv4TTL'.
 pattern CmsgIdIPv4TTL :: CmsgId
-pattern CmsgIdIPv4TTL = CmsgId (#const IPPROTO_IP) (#const IP_TTL)
+pattern CmsgIdIPv4TTL = CmsgId C_CMSG_IPV4_TTL_LVL C_CMSG_IPV4_TTL_TYP
 
 -- | The identifier for 'IPv6HopLimit'.
 pattern CmsgIdIPv6HopLimit :: CmsgId
-pattern CmsgIdIPv6HopLimit = CmsgId (#const IPPROTO_IPV6) (#const IPV6_HOPLIMIT)
+pattern CmsgIdIPv6HopLimit = CmsgId C_CMSG_IPV6_HOPLIMIT_LVL C_CMSG_IPV6_HOPLIMIT_TYP
 
 -- | The identifier for 'IPv4TOS'.
 pattern CmsgIdIPv4TOS :: CmsgId
-pattern CmsgIdIPv4TOS = CmsgId (#const IPPROTO_IP) (#const IP_TOS)
+pattern CmsgIdIPv4TOS = CmsgId C_CMSG_IPV4_TOS_LVL C_CMSG_IPV4_TOS_TYP
 
 -- | The identifier for 'IPv6TClass'.
 pattern CmsgIdIPv6TClass :: CmsgId
-pattern CmsgIdIPv6TClass = CmsgId (#const IPPROTO_IPV6) (#const IPV6_TCLASS)
+pattern CmsgIdIPv6TClass = CmsgId C_CMSG_IPV6_TCLASS_LVL C_CMSG_IPV6_TCLASS_TYP
 
 -- | The identifier for 'IPv4PktInfo'.
 pattern CmsgIdIPv4PktInfo :: CmsgId
-pattern CmsgIdIPv4PktInfo = CmsgId (#const IPPROTO_IP) (#const IP_PKTINFO)
+pattern CmsgIdIPv4PktInfo = CmsgId C_CMSG_IPV4_PKTINFO_LVL C_CMSG_IPV4_PKTINFO_TYP
 
 -- | The identifier for 'IPv6PktInfo'.
 pattern CmsgIdIPv6PktInfo :: CmsgId
-pattern CmsgIdIPv6PktInfo = CmsgId (#const IPPROTO_IPV6) (#const IPV6_PKTINFO)
+pattern CmsgIdIPv6PktInfo = CmsgId C_CMSG_IPV6_PKTINFO_LVL C_CMSG_IPV6_PKTINFO_TYP
 
--- | Control message ID for POSIX file-descriptor passing.
---
---  Not supported on Windows; use WSADuplicateSocket instead
+-- | The identifier for 'Fds'.
 pattern CmsgIdFds :: CmsgId
-pattern CmsgIdFds = CmsgId (-1) (-1)
+pattern CmsgIdFds = CmsgId C_CMSG_FDS_LVL C_CMSG_FDS_TYP
 
 ----------------------------------------------------------------
 
--- | Looking up control message. The following shows an example usage:
+-- | Locate a control message of the given type in a list of control
+--   messages. The following shows an example usage:
 --
 -- > (lookupCmsg CmsgIdIPv4TOS cmsgs >>= decodeCmsg) :: Maybe IPv4TOS
 lookupCmsg :: CmsgId -> [Cmsg] -> Maybe Cmsg
-lookupCmsg _   [] = Nothing
-lookupCmsg cid (cmsg:cmsgs)
-  | cmsgId cmsg == cid = Just cmsg
-  | otherwise          = lookupCmsg cid cmsgs
+lookupCmsg cid cmsgs = find (\cmsg -> cmsgId cmsg == cid) cmsgs
 
 -- | Filtering control message.
 filterCmsg :: CmsgId -> [Cmsg] -> [Cmsg]
@@ -93,13 +85,15 @@ filterCmsg cid cmsgs = filter (\cmsg -> cmsgId cmsg == cid) cmsgs
 
 ----------------------------------------------------------------
 
--- | A class to encode and decode control message.
+-- | Control message type class.
+--   Each control message type has a numeric 'CmsgId' and encode
+--   and decode functions.
 class ControlMessage a where
     controlMessageId :: CmsgId
     encodeCmsg :: a -> Cmsg
     decodeCmsg :: Cmsg -> Maybe a
 
-encodeStorableCmsg :: forall a. (ControlMessage a, Storable a) => a -> Cmsg
+encodeStorableCmsg :: forall a . (ControlMessage a, Storable a) => a -> Cmsg
 encodeStorableCmsg x = unsafeDupablePerformIO $ do
     bs <- create siz $ \p0 -> do
         let p = castPtr p0
@@ -113,7 +107,7 @@ decodeStorableCmsg :: forall a . (ControlMessage a, Storable a) => Cmsg -> Maybe
 decodeStorableCmsg (Cmsg cmsid (PS fptr off len))
   | cid /= cmsid = Nothing
   | len < siz    = Nothing
-  | otherwise = unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
+  | otherwise    = unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
         let p = castPtr (p0 `plusPtr` off)
         Just <$> peek p
   where
@@ -123,17 +117,21 @@ decodeStorableCmsg (Cmsg cmsid (PS fptr off len))
 ----------------------------------------------------------------
 
 -- | Time to live of IPv4.
-newtype IPv4TTL = IPv4TTL DWORD deriving (Eq, Show, Storable)
+#if defined(darwin_HOST_OS) || defined(freebsd_HOST_OS) || defined(openbsd_HOST_OS)
+newtype IPv4TTL = IPv4TTL CChar deriving (Eq, Show, Storable)
+#else
+newtype IPv4TTL = IPv4TTL CInt deriving (Eq, Show, Storable)
+#endif
 
 instance ControlMessage IPv4TTL where
     controlMessageId = CmsgIdIPv4TTL
-    decodeCmsg = decodeStorableCmsg
     encodeCmsg = encodeStorableCmsg
+    decodeCmsg = decodeStorableCmsg
 
 ----------------------------------------------------------------
 
 -- | Hop limit of IPv6.
-newtype IPv6HopLimit = IPv6HopLimit DWORD deriving (Eq, Show, Storable)
+newtype IPv6HopLimit = IPv6HopLimit CInt deriving (Eq, Show, Storable)
 
 instance ControlMessage IPv6HopLimit where
     controlMessageId = CmsgIdIPv6HopLimit
@@ -143,7 +141,7 @@ instance ControlMessage IPv6HopLimit where
 ----------------------------------------------------------------
 
 -- | TOS of IPv4.
-newtype IPv4TOS = IPv4TOS DWORD deriving (Eq, Show, Storable)
+newtype IPv4TOS = IPv4TOS CChar deriving (Eq, Show, Storable)
 
 instance ControlMessage IPv4TOS where
     controlMessageId = CmsgIdIPv4TOS
@@ -153,7 +151,7 @@ instance ControlMessage IPv4TOS where
 ----------------------------------------------------------------
 
 -- | Traffic class of IPv6.
-newtype IPv6TClass = IPv6TClass DWORD deriving (Eq, Show, Storable)
+newtype IPv6TClass = IPv6TClass CInt deriving (Eq, Show, Storable)
 
 instance ControlMessage IPv6TClass where
     controlMessageId = CmsgIdIPv6TClass
@@ -162,10 +160,10 @@ instance ControlMessage IPv6TClass where
 
 ----------------------------------------------------------------
 
--- | Network interface ID and IPv4 addresses (@IN_PKTINFO@).
+-- | Network interface ID and IPv4 addresses (@struct in_pktinfo@).
 data IPv4PktInfo = IPv4PktInfo
     Int         -- ^ interface index (ipi_ifindex)
-    HostAddress -- ^ always 0.0.0.0: only for the same shape as on POSIX
+    HostAddress -- ^ the local address (ipi_spec_dst)
     HostAddress -- ^ the destination address in the packet's header (ipi_addr)
     deriving (Eq)
 
@@ -178,15 +176,21 @@ instance ControlMessage IPv4PktInfo where
     decodeCmsg = decodeStorableCmsg
 
 instance Storable IPv4PktInfo where
-    sizeOf    ~_ = #{size IN_PKTINFO}
-    alignment ~_ = #alignment IN_PKTINFO
-    poke p (IPv4PktInfo n _ ha) = do
-        (#poke IN_PKTINFO, ipi_ifindex)  p (fromIntegral n :: CInt)
-        (#poke IN_PKTINFO, ipi_addr)     p ha
-    peek p = do
-        n  <- (#peek IN_PKTINFO, ipi_ifindex)  p
-        ha <- (#peek IN_PKTINFO, ipi_addr)     p
-        return $ IPv4PktInfo n 0 ha
+    sizeOf    ~_ = if haveIPv4PktInfo then size_in_pktinfo else 0
+    alignment ~_ = if haveIPv4PktInfo then alignment (0 :: CInt) else 1
+    poke p (IPv4PktInfo n sa ha)
+      | haveIPv4PktInfo = do
+          pokeByteOff p off_in_pktinfo_ifindex  (fromIntegral n :: CInt)
+          pokeByteOff p off_in_pktinfo_spec_dst sa
+          pokeByteOff p off_in_pktinfo_addr     ha
+      | otherwise = error "Unsupported control message type"
+    peek p
+      | haveIPv4PktInfo = do
+          n  <- peekByteOff p off_in_pktinfo_ifindex
+          sa <- peekByteOff p off_in_pktinfo_spec_dst
+          ha <- peekByteOff p off_in_pktinfo_addr
+          return $ IPv4PktInfo n sa ha
+      | otherwise = error "Unsupported control message type"
 
 ----------------------------------------------------------------
 
@@ -202,28 +206,46 @@ instance Show IPv6PktInfo where
 
 instance ControlMessage IPv6PktInfo where
     controlMessageId = CmsgIdIPv6PktInfo
-    decodeCmsg = decodeStorableCmsg
     encodeCmsg = encodeStorableCmsg
+    decodeCmsg = decodeStorableCmsg
 
 instance Storable IPv6PktInfo where
-    sizeOf    ~_ = #{size IN6_PKTINFO}
-    alignment ~_ = #alignment IN6_PKTINFO
-    poke p (IPv6PktInfo n ha6) = do
-        (#poke IN6_PKTINFO, ipi6_ifindex) p (fromIntegral n :: CInt)
-        (#poke IN6_PKTINFO, ipi6_addr)    p (In6Addr ha6)
-    peek p = do
-        In6Addr ha6 <- (#peek IN6_PKTINFO, ipi6_addr)    p
-        n :: ULONG  <- (#peek IN6_PKTINFO, ipi6_ifindex) p
-        return $ IPv6PktInfo (fromIntegral n) ha6
+    sizeOf    ~_ = if haveIPv6PktInfo then size_in6_pktinfo else 0
+    alignment ~_ = if haveIPv6PktInfo then alignment (0 :: CInt) else 1
+    poke p (IPv6PktInfo n ha6)
+      | haveIPv6PktInfo = do
+          pokeByteOff p off_in6_pktinfo_ifindex (fromIntegral n :: CInt)
+          pokeByteOff p off_in6_pktinfo_addr    (In6Addr ha6)
+      | otherwise = error "Unsupported control message type"
+    peek p
+      | haveIPv6PktInfo = do
+          In6Addr ha6 <- peekByteOff p off_in6_pktinfo_addr
+          n :: CInt   <- peekByteOff p off_in6_pktinfo_ifindex
+          return $ IPv6PktInfo (fromIntegral n) ha6
+      | otherwise = error "Unsupported control message type"
 
 ----------------------------------------------------------------
 
 instance ControlMessage [Fd] where
     controlMessageId = CmsgIdFds
-    encodeCmsg = \_ -> Cmsg CmsgIdFds ""
-    decodeCmsg = \_ -> Just []
 
-----------------------------------------------------------------
+    encodeCmsg fds = unsafeDupablePerformIO $ do
+        bs <- create siz $ \p0 -> do
+            let p = castPtr p0
+            pokeArray p fds
+        return $ Cmsg CmsgIdFds bs
+        where
+            siz = sizeOf (undefined :: Fd) * length fds
+
+    decodeCmsg (Cmsg cmsid (PS fptr off len))
+        | cmsid /= CmsgIdFds = Nothing
+        | otherwise          =
+            unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
+                let p = castPtr (p0 `plusPtr` off)
+                    numFds = len `div` sizeOfFd
+                Just <$> peekArray numFds p
+        where
+            sizeOfFd = sizeOf (undefined :: Fd)
 
 cmsgIdBijection :: Bijection CmsgId String
 cmsgIdBijection =

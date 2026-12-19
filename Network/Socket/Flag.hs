@@ -1,13 +1,11 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE PatternSynonyms #-}
-
-#include "HsNet.h"
 
 module Network.Socket.Flag where
 
 import qualified Data.Semigroup as Sem
 
+import Network.Socket.Cbits
 import Network.Socket.Imports
 
 {-
@@ -28,59 +26,31 @@ instance Monoid MsgFlag where
 
 -- | Send or receive OOB(out-of-bound) data.
 pattern MSG_OOB :: MsgFlag
-#ifdef MSG_OOB
-pattern MSG_OOB = MsgFlag (#const MSG_OOB)
-#else
-pattern MSG_OOB = MsgFlag 0
-#endif
+pattern MSG_OOB = MsgFlag C_MSG_OOB
 
 -- | Bypass routing table lookup.
 pattern MSG_DONTROUTE :: MsgFlag
-#ifdef MSG_DONTROUTE
-pattern MSG_DONTROUTE = MsgFlag (#const MSG_DONTROUTE)
-#else
-pattern MSG_DONTROUTE = MsgFlag 0
-#endif
+pattern MSG_DONTROUTE = MsgFlag C_MSG_DONTROUTE
 
 -- | Peek at incoming message without removing it from the queue.
 pattern MSG_PEEK :: MsgFlag
-#ifdef MSG_PEEK
-pattern MSG_PEEK = MsgFlag (#const MSG_PEEK)
-#else
-pattern MSG_PEEK = MsgFlag 0
-#endif
+pattern MSG_PEEK = MsgFlag C_MSG_PEEK
 
 -- | End of record.
 pattern MSG_EOR :: MsgFlag
-#ifdef MSG_EOR
-pattern MSG_EOR = MsgFlag (#const MSG_EOR)
-#else
-pattern MSG_EOR = MsgFlag 0
-#endif
+pattern MSG_EOR = MsgFlag C_MSG_EOR
 
 -- | Received data is truncated. More data exist.
 pattern MSG_TRUNC :: MsgFlag
-#ifdef MSG_TRUNC
-pattern MSG_TRUNC = MsgFlag (#const MSG_TRUNC)
-#else
-pattern MSG_TRUNC = MsgFlag 0
-#endif
+pattern MSG_TRUNC = MsgFlag C_MSG_TRUNC
 
 -- | Received control message is truncated. More control message exist.
 pattern MSG_CTRUNC :: MsgFlag
-#ifdef MSG_CTRUNC
-pattern MSG_CTRUNC = MsgFlag (#const MSG_CTRUNC)
-#else
-pattern MSG_CTRUNC = MsgFlag 0
-#endif
+pattern MSG_CTRUNC = MsgFlag C_MSG_CTRUNC
 
 -- | Wait until the requested number of bytes have been read.
 pattern MSG_WAITALL :: MsgFlag
-#ifdef MSG_WAITALL
-pattern MSG_WAITALL = MsgFlag (#const MSG_WAITALL)
-#else
-pattern MSG_WAITALL = MsgFlag 0
-#endif
+pattern MSG_WAITALL = MsgFlag C_MSG_WAITALL
 
 {-
 msgFlagPairs :: [Pair MsgFlag String]
