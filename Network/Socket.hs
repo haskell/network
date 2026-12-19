@@ -96,6 +96,9 @@
 -- >         connect sock $ addrAddress addr
 -- >         return sock
 --
+-- These examples throw an exception when 'getAddrInfo' cannot resolve
+-- a name.  To handle the failure as a value, use 'getaddrinfo' instead.
+--
 -- A 'Socket' is meant to be used by one thread at a time, with one
 -- exception: one thread may only read from it while another only writes
 -- to it.  Two threads reading, or two writing, at the same time interleave their
@@ -113,6 +116,7 @@ module Network.Socket (
     getaddrinfo,
 
     -- ** Types
+    HostName,
     ServiceName,
     AddrInfo (..),
     defaultHints,
@@ -125,17 +129,11 @@ module Network.Socket (
     Socket,
     socket,
     openSocket,
-    withFdSocket,
-    unsafeFdSocket,
-    touchSocket,
-    socketToFd,
-    fdSocket,
-    mkSocket,
     labelSocket,
     socketLabel,
     socketToHandle,
 
-    -- ** Types of Socket
+    -- ** Socket types
     SocketType (
         GeneralSocketType,
         UnsupportedSocketType,
@@ -235,17 +233,17 @@ module Network.Socket (
     getPeerName,
     getSocketName,
 
-    -- ** Host address
+    -- ** IPv4 host address
     HostAddress,
     hostAddressToTuple,
     tupleToHostAddress,
 
-    -- ** Host address6
+    -- ** IPv6 host address
     HostAddress6,
     hostAddress6ToTuple,
     tupleToHostAddress6,
 
-    -- ** Flow Info
+    -- ** Flow info
     FlowInfo,
 
     -- ** Scope ID
@@ -399,6 +397,13 @@ module Network.Socket (
     IPv4PktInfo (..),
     IPv6PktInfo (..),
 
+    -- * File descriptors
+    withFdSocket,
+    unsafeFdSocket,
+    touchSocket,
+    socketToFd,
+    mkSocket,
+
     -- * Event polling
     -- $eventpolling
 
@@ -456,9 +461,8 @@ module Network.Socket (
 
     -- * Local host name
     getHostName,
-    HostName,
 
-    -- * Multicast Group
+    -- * Multicast group
     MulticastGroup (..),
 
     -- * Special constants
@@ -466,6 +470,7 @@ module Network.Socket (
 
     -- * Deprecated
     withSocketsDo,
+    fdSocket,
 )
 where
 
