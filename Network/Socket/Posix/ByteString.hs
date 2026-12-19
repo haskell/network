@@ -2,7 +2,6 @@
 module Network.Socket.Posix.ByteString (
     sendManyOnce,
     sendManyToOnce,
-    c_writev,
 ) where
 
 import Data.ByteString (ByteString)
