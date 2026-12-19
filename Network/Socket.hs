@@ -332,6 +332,12 @@ module Network.Socket (
     SockOptValue (..),
     setSockOptValue,
 
+    -- ** File descriptor flags
+    setCloseOnExecIfNeeded,
+    getCloseOnExec,
+    setNonBlockIfNeeded,
+    getNonBlock,
+
     -- * UNIX-domain socket
     isUnixDomainSocketAvailable,
     socketPair,
@@ -368,22 +374,16 @@ module Network.Socket (
     getHostName,
     HostName,
 
-    -- * Low level
+    -- * Buffer-based sending and receiving
 
-    -- ** socket operations
-    setCloseOnExecIfNeeded,
-    getCloseOnExec,
-    setNonBlockIfNeeded,
-    getNonBlock,
-
-    -- ** Sending and receiving data
+    -- ** Basic
     sendBuf,
     recvBuf,
     recvBufNoWait,
     sendBufTo,
     recvBufFrom,
 
-    -- ** Advanced IO
+    -- ** Advanced
     sendBufMsg,
     recvBufMsg,
     MsgFlag (
@@ -396,7 +396,9 @@ module Network.Socket (
         MSG_WAITALL
     ),
 
-    -- ** Control message (ancillary data)
+    -- * Control messages
+
+    -- ** Messages
     Cmsg (..),
     CmsgId (
         CmsgId,
@@ -410,11 +412,11 @@ module Network.Socket (
         UnsupportedCmsgId
     ),
 
-    -- ** APIs for control message
+    -- ** Looking up
     lookupCmsg,
     filterCmsg,
 
-    -- ** Class and types for control message
+    -- ** Decoding
     ControlMessage (..),
     IPv4TTL (..),
     IPv6HopLimit (..),
