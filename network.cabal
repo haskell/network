@@ -90,6 +90,7 @@ library
         Network.Socket.ByteString.IO
         Network.Socket.ByteString.Internal
         Network.Socket.Cbits
+        Network.Socket.Errno
         Network.Socket.Fcntl
         Network.Socket.Flag
         Network.Socket.Handle
