@@ -272,6 +272,66 @@ module Network.Socket (
     shutdown,
     ShutdownCmd (..),
 
+    -- * Buffer-based sending and receiving
+    -- $buffer
+
+    -- ** Basic
+    sendBuf,
+    recvBuf,
+    recvBufNoWait,
+    sendBufTo,
+    recvBufFrom,
+
+    -- ** Advanced
+    -- $bufferMsg
+    sendBufMsg,
+    recvBufMsg,
+    MsgFlag (
+        MSG_OOB,
+        MSG_DONTROUTE,
+        MSG_PEEK,
+        MSG_EOR,
+        MSG_TRUNC,
+        MSG_CTRUNC,
+        MSG_WAITALL
+    ),
+
+    -- * Control messages
+
+    -- ** Messages
+    Cmsg (..),
+    CmsgId (
+        CmsgId,
+        CmsgIdIPv4TTL,
+        CmsgIdIPv6HopLimit,
+        CmsgIdIPv4TOS,
+        CmsgIdIPv6TClass,
+        CmsgIdIPv4PktInfo,
+        CmsgIdIPv6PktInfo,
+        CmsgIdFds,
+        UnsupportedCmsgId
+    ),
+
+    -- ** Looking up
+    lookupCmsg,
+    filterCmsg,
+
+    -- ** Decoding
+    ControlMessage (..),
+    IPv4TTL (..),
+    IPv6HopLimit (..),
+    IPv4TOS (..),
+    IPv6TClass (..),
+    IPv4PktInfo (..),
+    IPv6PktInfo (..),
+
+    -- * UNIX-domain socket
+    isUnixDomainSocketAvailable,
+    socketPair,
+    sendFd,
+    recvFd,
+    getPeerCredential,
+
     -- * Socket options
     SocketOption (
         SockOpt,
@@ -336,66 +396,6 @@ module Network.Socket (
     getCloseOnExec,
     setNonBlockIfNeeded,
     getNonBlock,
-
-    -- * UNIX-domain socket
-    isUnixDomainSocketAvailable,
-    socketPair,
-    sendFd,
-    recvFd,
-    getPeerCredential,
-
-    -- * Buffer-based sending and receiving
-    -- $buffer
-
-    -- ** Basic
-    sendBuf,
-    recvBuf,
-    recvBufNoWait,
-    sendBufTo,
-    recvBufFrom,
-
-    -- ** Advanced
-    -- $bufferMsg
-    sendBufMsg,
-    recvBufMsg,
-    MsgFlag (
-        MSG_OOB,
-        MSG_DONTROUTE,
-        MSG_PEEK,
-        MSG_EOR,
-        MSG_TRUNC,
-        MSG_CTRUNC,
-        MSG_WAITALL
-    ),
-
-    -- * Control messages
-
-    -- ** Messages
-    Cmsg (..),
-    CmsgId (
-        CmsgId,
-        CmsgIdIPv4TTL,
-        CmsgIdIPv6HopLimit,
-        CmsgIdIPv4TOS,
-        CmsgIdIPv6TClass,
-        CmsgIdIPv4PktInfo,
-        CmsgIdIPv6PktInfo,
-        CmsgIdFds,
-        UnsupportedCmsgId
-    ),
-
-    -- ** Looking up
-    lookupCmsg,
-    filterCmsg,
-
-    -- ** Decoding
-    ControlMessage (..),
-    IPv4TTL (..),
-    IPv6HopLimit (..),
-    IPv4TOS (..),
-    IPv6TClass (..),
-    IPv4PktInfo (..),
-    IPv6PktInfo (..),
 
     -- * File descriptors
     withFdSocket,
