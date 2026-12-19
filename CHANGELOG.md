@@ -140,6 +140,8 @@ Windows, instead of the messages of gai_strerror.
   [#675](https://github.com/haskell/network/pull/675)
 * Add getaddrinfo and getnameinfo returning GaiError
   [#657](https://github.com/haskell/network/pull/657)
+* Check socketToFd's dup and drop #if from Network.Socket.Internal's exports
+  [#677](https://github.com/haskell/network/pull/677)
 
 ## Version 3.2.9.0
 
