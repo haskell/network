@@ -841,26 +841,15 @@ spec = do
             hn_m `shouldBe` (Just "2001:db8:2:3:4:5:6:7")
             sn_m `shouldBe` (Just "80")
 
-        it "works for IPv6 address" $ do
-            let addr =
-                    SockAddrInet6
-                        80
-                        0
-                        (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
-                        0
-            (hn_m, sn_m) <- getNameInfo [NI_NUMERICHOST, NI_NUMERICSERV] True True addr
-            hn_m `shouldBe` (Just "2001:db8:2:3:4:5:6:7")
-            sn_m `shouldBe` (Just "80")
-
         it "works for global multicast IPv6 address" $ do
             let addr =
                     SockAddrInet6
                         80
                         0
-                        (tupleToHostAddress6 (0xfe01, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
+                        (tupleToHostAddress6 (0xff0e, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
                         0
             (hn_m, sn_m) <- getNameInfo [NI_NUMERICHOST, NI_NUMERICSERV] True True addr
-            hn_m `shouldBe` (Just "fe01:db8:2:3:4:5:6:7")
+            hn_m `shouldBe` (Just "ff0e:db8:2:3:4:5:6:7")
             sn_m `shouldBe` (Just "80")
 
     describe "show SocketAddr" $ do
