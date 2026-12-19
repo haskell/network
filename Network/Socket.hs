@@ -228,6 +228,36 @@ module Network.Socket (
     ProtocolNumber,
     defaultProtocol,
 
+    -- * Basic socket address type
+    SockAddr (..),
+    isSupportedSockAddr,
+    getPeerName,
+    getSocketName,
+
+    -- ** Host address
+    HostAddress,
+    hostAddressToTuple,
+    tupleToHostAddress,
+
+    -- ** Host address6
+    HostAddress6,
+    hostAddress6ToTuple,
+    tupleToHostAddress6,
+
+    -- ** Flow Info
+    FlowInfo,
+
+    -- ** Scope ID
+    ScopeID,
+    ifNameToIndex,
+    ifIndexToName,
+
+    -- ** Port number
+    PortNumber,
+    defaultPort,
+    socketPortSafe,
+    socketPort,
+
     -- * Socket operations
     connect,
     bind,
@@ -301,36 +331,6 @@ module Network.Socket (
     -- ** Integrated socket options
     SockOptValue (..),
     setSockOptValue,
-
-    -- * Basic socket address type
-    SockAddr (..),
-    isSupportedSockAddr,
-    getPeerName,
-    getSocketName,
-
-    -- ** Host address
-    HostAddress,
-    hostAddressToTuple,
-    tupleToHostAddress,
-
-    -- ** Host address6
-    HostAddress6,
-    hostAddress6ToTuple,
-    tupleToHostAddress6,
-
-    -- ** Flow Info
-    FlowInfo,
-
-    -- ** Scope ID
-    ScopeID,
-    ifNameToIndex,
-    ifIndexToName,
-
-    -- ** Port number
-    PortNumber,
-    defaultPort,
-    socketPortSafe,
-    socketPort,
 
     -- * UNIX-domain socket
     isUnixDomainSocketAvailable,
