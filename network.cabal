@@ -126,7 +126,6 @@ library
         other-modules:
             Network.Socket.Posix.Buffer
             Network.Socket.Posix.ByteString
-            Network.Socket.Posix.ByteString.Lazy
             Network.Socket.Posix.Cmsg
             Network.Socket.Posix.Fcntl
             Network.Socket.Posix.Internal
@@ -154,7 +153,6 @@ library
             Network.Socket.Win32.AfdPoll
             Network.Socket.Win32.Buffer
             Network.Socket.Win32.ByteString
-            Network.Socket.Win32.ByteString.Lazy
             Network.Socket.Win32.Cmsg
             Network.Socket.Win32.CmsgHdr
             Network.Socket.Win32.Fcntl

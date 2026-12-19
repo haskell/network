@@ -26,6 +26,7 @@ module Network.Socket.ByteString.IO (
     sendManyTo,
     sendManyWithFds,
     sendManyWith,
+    sendManyOnce,
 
     -- * Receive data from a socket
     recv,

@@ -33,6 +33,12 @@ spec = do
                     send sock lazyTestMsg `shouldThrow` anyException
             tcpTest client server
 
+        it "sends several chunks in one call" $ do
+            let msg = L.fromChunks ["This is ", "a test ", "message."]
+                server sock = recv sock 1024 `shouldReturn` msg
+                client sock = send sock msg `shouldReturn` L.length msg
+            tcpTest client server
+
     describe "sendAll" $ do
         it "works well" $ do
             let server sock = recv sock 1024 `shouldReturn` lazyTestMsg

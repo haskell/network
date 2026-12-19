@@ -1,4 +1,5 @@
-{-# LANGUAGE CPP #-}
+{-# LANGUAGE NumericUnderscores #-}
+{-# LANGUAGE OverloadedStrings #-}
 
 -- |
 -- Module      : Network.Socket.ByteString.Lazy
@@ -44,18 +45,50 @@ import System.IO.Unsafe (unsafeInterleaveIO)
 import System.Posix.Types (Fd (..))
 import Prelude hiding (getContents)
 
-#if defined(mingw32_HOST_OS)
-import Network.Socket.Win32.ByteString.Lazy (send, sendAll)
-#else
-import Network.Socket.Posix.ByteString.Lazy (send, sendAll)
-#endif
-
 import qualified Data.ByteString as S
 import qualified Data.ByteString.Lazy as L
 import qualified Network.Socket.ByteString as N
+import Network.Socket.ByteString.IO (sendManyOnce, waitWhen0)
 import Network.Socket.Imports
 import Network.Socket.Types
 import Network.Socket.Wait (withWritable)
+
+-- | Send data to the socket, as much as one system call takes, and
+--   return the number of bytes sent: use 'sendAll' to send them all.  It
+--   sends up to 1024 chunks, stopping after the one which reaches 4 MiB.
+send
+    :: Socket
+    -- ^ Connected socket
+    -> ByteString
+    -- ^ Data to send
+    -> IO Int64
+    -- ^ Number of bytes sent
+send s lbs = case chunks 0 maxNumChunks (L.toChunks lbs) of
+    [] -> return 0
+    cs -> fromIntegral <$> sendManyOnce s cs
+  where
+    -- Up to n chunks, stopping after the one which reaches maxNumBytes.
+    chunks k n (c : cs)
+        | n > 0 && k < maxNumBytes = c : chunks (k + S.length c) (n - 1) cs
+    chunks _ _ _ = []
+    maxNumBytes = 4_194_304 :: Int
+    maxNumChunks = 1024 :: Int
+
+-- | Send all the data to the socket, calling 'send' until it is sent.
+sendAll
+    :: Socket
+    -- ^ Connected socket
+    -> ByteString
+    -- ^ Data to send
+    -> IO ()
+sendAll _ "" = return ()
+sendAll s bs0 = loop bs0
+  where
+    loop bs = do
+        -- "send" throws an exception.
+        sent <- send s bs
+        waitWhen0 (fromIntegral sent) s
+        when (sent /= L.length bs) $ loop $ L.drop sent bs
 
 -- | Send data and file descriptors over a UNIX-domain socket in
 --   a single system call. This function does not work on Windows.
