@@ -428,7 +428,7 @@ getSockOpt s (SockOpt level opt) = do
 
 -- | Get the 'SocketType' of an active socket.
 --
---   Since: 3.0.1.0
+--   @since 3.0.1.0
 getSocketType :: Socket -> IO SocketType
 getSocketType s = unpackSocketType <$> getSockOpt s Type
 

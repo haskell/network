@@ -328,7 +328,7 @@ spec = do
             udpTest client server
 
         it "receives control messages for IPv4" $ do
-            -- This test behaves strange on AppVeyor and I don't know why so skip
+            -- This test behaves strangely on AppVeyor and I don't know why so skip
             -- TOS for now.
             isAppVeyor <- isJust <$> lookupEnv "APPVEYOR"
 

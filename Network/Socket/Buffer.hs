@@ -74,7 +74,7 @@ recvBufFrom s ptr nbytes
 -- bytes to receive should be a small power of 2, e.g., 4096.
 --
 -- The return value is the length of received data. Zero means
--- EOF. Historical note: Version 2.8.x.y or earlier,
+-- EOF. Historical note: in version 2.8.x.y or earlier,
 -- an EOF error was thrown. This was changed in version 3.0.
 recvBuf :: Socket -> Ptr Word8 -> Int -> IO Int
 recvBuf s ptr nbytes
@@ -82,7 +82,7 @@ recvBuf s ptr nbytes
     | otherwise = P.recvBuf s ptr nbytes
 
 -- | Receive data from the socket. This function returns immediately
---   even if data is not available. In other words, IO manager is NOT
+--   even if data is not available. In other words, the IO manager is NOT
 --   involved. The length of data is returned if received.
 --   -1 is returned in the case of EAGAIN or EWOULDBLOCK.
 --   -2 is returned in other error cases.

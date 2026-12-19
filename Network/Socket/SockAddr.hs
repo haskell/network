@@ -67,7 +67,7 @@ connectWith s sa giveUp = G.connectWith s sa giveUp `annotateWithSocket` (s, Jus
 -- bound.  The 'Family' passed to @bind@ must be the
 -- same as that passed to 'socket'.  If the special port number
 -- 'defaultPort' is passed then the system assigns the next available
--- use port.
+-- port.
 bind :: Socket -> SockAddr -> IO ()
 bind s sa = bind' s sa `annotateWithSocket` (s, Just sa)
 
@@ -99,7 +99,7 @@ bind' s sa = case sa of
 -- address)@ where @conn@ is a new socket object usable to send and
 -- receive data on the connection, and @address@ is the address bound
 -- to the socket on the other end of the connection.
--- On Unix, FD_CLOEXEC is set to the new 'Socket'; on Windows, it is not
+-- On Unix, FD_CLOEXEC is set on the new 'Socket'; on Windows, it is not
 -- inherited by child processes.
 accept :: Socket -> IO (Socket, SockAddr)
 accept s = accept' `annotateWithSocket` (s, Nothing)
@@ -151,9 +151,6 @@ sendBufToWith s ptr len sa giveUp =
 -- If the first return value is zero, it means EOF.
 --
 -- For 'Stream' sockets, the second return value would be invalid.
---
--- NOTE: blocking on Windows unless you compile with -threaded (see
--- GHC ticket #1129)
 recvBufFrom :: Socket -> Ptr a -> Int -> IO (Int, SockAddr)
 recvBufFrom s ptr len = G.recvBufFrom s ptr len `annotateWithSocket` (s, Nothing)
 
@@ -179,7 +176,7 @@ recvBufMsg
     :: Socket
     -- ^ Socket
     -> [(Ptr Word8, Int)]
-    -- ^ A list of a pair of buffer and its size.
+    -- ^ A list of pairs of a buffer and its size.
     --   If the total length is not large enough,
     --   'MSG_TRUNC' is returned
     -> Int

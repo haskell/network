@@ -1,6 +1,6 @@
 {-# OPTIONS_GHC -funbox-strict-fields #-}
 
--- | Support module for the Windows 'WSASendMsg' system call.
+-- | Support module for the Windows @WSASendMsg@ system call.
 module Network.Socket.Win32.MsgHdr (
     MsgHdr (..),
 ) where
@@ -51,9 +51,7 @@ instance Storable (MsgHdr sa) where
         return $ MsgHdr name nameLen buffer bufferLen ctrl ctrlLen flags
 
     poke p mh = do
-        -- We need to zero the msg_control, msg_controllen, and msg_flags
-        -- fields, but they only exist on some platforms (e.g. not on
-        -- Solaris).  Instead of using CPP, we zero the entire struct.
+        -- Zero the entire struct so that fields not set below are zero.
         zeroMemory p (fromIntegral size_wsamsg)
         pokeByteOff p off_wsamsg_name (msgName mh)
         pokeByteOff p off_wsamsg_namelen (msgNameLen mh)

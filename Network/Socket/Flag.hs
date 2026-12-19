@@ -24,7 +24,7 @@ instance Sem.Semigroup MsgFlag where
 instance Monoid MsgFlag where
     mempty = MsgFlag 0
 
--- | Send or receive OOB(out-of-bound) data.
+-- | Send or receive OOB (out-of-band) data.
 pattern MSG_OOB :: MsgFlag
 pattern MSG_OOB = MsgFlag C_MSG_OOB
 
@@ -44,7 +44,7 @@ pattern MSG_EOR = MsgFlag C_MSG_EOR
 pattern MSG_TRUNC :: MsgFlag
 pattern MSG_TRUNC = MsgFlag C_MSG_TRUNC
 
--- | Received control message is truncated. More control message exist.
+-- | Received control message is truncated. More control messages exist.
 pattern MSG_CTRUNC :: MsgFlag
 pattern MSG_CTRUNC = MsgFlag C_MSG_CTRUNC
 

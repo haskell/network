@@ -123,7 +123,7 @@ getPeerEid _ = return (0, 0)
 
 -- | Whether or not UNIX-domain sockets are available.
 --   'AF_UNIX' is supported on Windows since 3.1.3.0.
---   So, this variable is 'True` on all platforms.
+--   So, this variable is 'True' on all platforms.
 --
 --   Since 2.7.0.0.
 isUnixDomainSocketAvailable :: Bool

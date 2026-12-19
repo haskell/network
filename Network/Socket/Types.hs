@@ -223,7 +223,7 @@ fdSocket = unsafeFdSocket
 --
 --   1) Thread A acquires a 'Fd' from 'Socket' by 'unsafeFdSocket'.
 --
---   2) Thread B close the 'Socket'.
+--   2) Thread B closes the 'Socket'.
 --
 --   3) Thread C opens a new 'Socket'. Unfortunately it gets the same 'Fd'
 --      number which thread A is holding.
@@ -268,7 +268,7 @@ touch (IORef (STRef mutVar)) =
 -- the 'Socket' may have been garbage-collected, invalidating the file
 -- descriptor.
 --
--- Since: 3.1.0.0
+-- @since 3.1.0.0
 withFdSocket :: Socket -> (CSocket -> IO r) -> IO r
 withFdSocket (Socket ref _ _) f = do
     fd <- readIORef ref
@@ -288,7 +288,7 @@ withFdSocket (Socket ref _ _) f = do
 socketToFd :: Socket -> IO CSocket
 socketToFd s = do
     fd <- unsafeFdSocket s
-    -- FIXME: throw error no if -1
+    -- FIXME: throw errno if -1
     fd2 <- c_dupSocket fd
     close s
     return fd2
@@ -346,11 +346,11 @@ socketLabel (Socket _ _ ref) = readIORef ref
 --   the underlying system call returns errors.
 --
 --   If multiple threads use the same socket and one uses 'unsafeFdSocket' and
---   the other use 'close', unexpected behavior may happen.
+--   the other uses 'close', unexpected behavior may happen.
 --   For more information, please refer to the documentation of 'unsafeFdSocket'.
 close :: Socket -> IO ()
 close s = invalidateSocket s (\_ -> return ()) $ \oldfd -> do
-    -- closeFdWith avoids the deadlock of IO manager.
+    -- closeFdWith avoids the deadlock of the IO manager.
     closeFdWith closeFd (toFd oldfd)
   where
     toFd :: CSocket -> Fd
@@ -364,7 +364,7 @@ close s = invalidateSocket s (\_ -> return ()) $ \oldfd -> do
 --   the underlying system call returns errors.
 close' :: Socket -> IO ()
 close' s = invalidateSocket s (\_ -> return ()) $ \oldfd -> do
-    -- closeFdWith avoids the deadlock of IO manager.
+    -- closeFdWith avoids the deadlock of the IO manager.
     closeFdWith closeFd (toFd oldfd)
   where
     toFd :: CSocket -> Fd
@@ -415,9 +415,9 @@ defaultProtocol = 0
 -----------------------------------------------------------------------------
 -- Socket types
 
--- There are a few possible ways to do this.  The first is convert the
--- structs used in the C library into an equivalent Haskell type. An
--- other possible implementation is to keep all the internals in the C
+-- There are a few possible ways to do this.  The first is to convert the
+-- structs used in the C library into an equivalent Haskell type. Another
+-- possible implementation is to keep all the internals in the C
 -- code and use an Int# and a status flag. The second method is used
 -- here since a lot of the C structures are not required to be
 -- manipulated.
@@ -457,7 +457,7 @@ pattern GeneralSocketType n = SocketType n
 -- representation private, but for all purposes other than 'coerce' the
 -- above pattern is just as good.
 
--- | Unsupported socket type, equal to any other types not supported on this
+-- | Unsupported socket type, equal to any other type not supported on this
 -- system.
 pattern UnsupportedSocketType :: SocketType
 pattern UnsupportedSocketType = SocketType (-1)
@@ -506,7 +506,7 @@ newtype Family = Family
     }
     deriving (Eq, Ord)
 
--- | Does one of the AF_ constants correspond to a known address family on this
+-- | Whether one of the AF_ constants corresponds to a known address family on this
 -- system.  'GeneralFamily' values, not equal to any of the named @AF_xxxxx@
 -- patterns or 'UnsupportedFamily', will return 'True' even when not known on
 -- this system.
@@ -828,10 +828,10 @@ newtype PortNumber = PortNum Word16
 foreign import ccall unsafe "ntohs" ntohs :: Word16 -> Word16
 foreign import ccall unsafe "htons" htons :: Word16 -> Word16
 
--- | Converts the from host byte order to network byte order.
+-- | Converts from host byte order to network byte order.
 foreign import ccall unsafe "htonl" htonl :: Word32 -> Word32
 
--- | Converts the from network byte order to host byte order.
+-- | Converts from network byte order to host byte order.
 foreign import ccall unsafe "ntohl" ntohl :: Word32 -> Word32
 
 {-# DEPRECATED htonl "Use getAddrInfo instead" #-}
@@ -907,7 +907,7 @@ instance SocketAddress NullSockAddr where
 -- so when calling functions that operate on struct sockaddr, we have
 -- to type cast the Internet socket address into a struct sockaddr.
 -- Instances of the structure for different families might *not* be
--- the same size. Same casting is required of other families of
+-- the same size. The same casting is required for other families of
 -- sockets such as Xerox NS. Similarly for UNIX-domain sockets.
 
 -- To represent these socket addresses in Haskell-land, we do what BSD
@@ -980,7 +980,7 @@ instance Show SockAddr where
             . showString "]:"
             . shows port
 
--- Taken from on the implementation of showIPv4 in Data.IP.Addr
+-- Taken from the implementation of showIPv4 in Data.IP.Addr
 showHostAddress :: HostAddress -> ShowS
 showHostAddress ip =
     let (u3, u2, u1, u0) = hostAddressToTuple ip
@@ -1062,7 +1062,7 @@ sizeOfSockAddr SockAddrUnix{}  = size_sockaddr_un
 sizeOfSockAddr SockAddrInet{} = size_sockaddr_in
 sizeOfSockAddr SockAddrInet6{} = size_sockaddr_in6
 
--- The combination of "-XString" and inlining results in a bug where
+-- The combination of "-XStrict" and inlining results in a bug where
 -- "sz" is always 0.
 {-# NOINLINE withSockAddr #-}
 
@@ -1073,7 +1073,7 @@ withSockAddr addr f = do
     let sz = sizeOfSockAddr addr
     allocaBytes sz $ \p -> pokeSockAddr p addr >> f (castPtr p) sz
 
--- We cannot bind sun_paths longer than than the space in the sockaddr_un
+-- We cannot bind sun_paths longer than the space in the sockaddr_un
 -- structure, and attempting to do so could overflow the allocated storage
 -- space.  This constant holds the maximum allowable path length.
 --

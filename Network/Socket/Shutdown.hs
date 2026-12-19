@@ -59,9 +59,9 @@ foreign import ccall unsafe "shutdown"
 --   128 KiB, until its FIN arrives or the timeout expires: data left
 --   unread would make the close send RST.
 --   The second argument is the timeout in milliseconds.
---   In both normal cases and error cases, socket is deallocated finally.
+--   In both normal cases and error cases, the socket is deallocated finally.
 --
---   Since: 3.1.1.0
+--   @since 3.1.1.0
 gracefulClose :: Socket -> Int -> IO ()
 gracefulClose = gracefulCloseBy close
 
@@ -166,7 +166,7 @@ recvEOFtimeout :: Socket -> Int -> Ptr Word8 -> IO ()
 -- millisecond to microsecond
 recvEOFtimeout s tmout0 buf = void $ timeout (tmout0 * 1000) $ recvBuf s buf bufSize
 
--- Don't use 4092 here. The GHC runtime takes the global lock
+-- Don't use 4096 here. The GHC runtime takes the global lock
 -- if the length is over 3276 bytes in 32bit or 3272 bytes in 64bit.
 bufSize :: Int
 bufSize = 1024

@@ -33,13 +33,6 @@ import qualified Network.Socket.Posix.Syscall as P
 -----------------------------------------------------------------------------
 -- Connection Functions
 
--- In the following connection and binding primitives.  The names of
--- the equivalent C functions have been preserved where possible. It
--- should be noted that some of these names used in the C library,
--- \tr{bind} in particular, have a different meaning to many Haskell
--- programmers and have thus been renamed by appending the prefix
--- Socket.
-
 -- | Create a new socket using the given address family, socket type
 -- and protocol number.  The address family is usually 'AF_INET',
 -- 'AF_INET6', or 'AF_UNIX'.  The socket type is usually 'Stream' or
@@ -136,7 +129,7 @@ reportConnReset = P.reportConnReset
 -- bound.  The 'Family' passed to @bind@ must be the
 -- same as that passed to 'socket'.  If the special port number
 -- 'defaultPort' is passed then the system assigns the next available
--- use port.
+-- port.
 bind :: SocketAddress sa => Socket -> sa -> IO ()
 bind s sa = withSocketAddress sa $ \p_sa siz -> void $ withFdSocket s $ \fd -> do
     let sz = fromIntegral siz
@@ -212,7 +205,7 @@ listen s backlog = withFdSocket s listen' `annotateIOException` show s
 -- address)@ where @conn@ is a new socket object usable to send and
 -- receive data on the connection, and @address@ is the address bound
 -- to the socket on the other end of the connection.
--- On Unix, FD_CLOEXEC is set to the new 'Socket'; on Windows, it is not
+-- On Unix, FD_CLOEXEC is set on the new 'Socket'; on Windows, it is not
 -- inherited by child processes.
 accept :: SocketAddress sa => Socket -> IO (Socket, sa)
 accept listing_sock =

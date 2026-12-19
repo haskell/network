@@ -53,11 +53,9 @@ testMsg = "This is a test message."
 lazyTestMsg :: L.ByteString
 lazyTestMsg = L.fromStrict "This is a test message."
 
--- | Establish a connection between client and server and then run
--- 'clientAct' and 'serverAct', in different threads.  Both actions
--- get passed a connected 'Socket', used for communicating between
--- client and server.  'unixTest' makes sure that the 'Socket' is
--- closed after the actions have run.
+-- | A Unix-domain 'ClientServer' whose server runs the given action on
+-- each accepted connection.  The socket file is removed before binding
+-- and after the connection is closed.
 unixWithUnlink
     :: String -> ((Socket, SockAddr) -> IO b) -> (ClientServer Socket b)
 unixWithUnlink address = unix address unlink
@@ -96,7 +94,7 @@ unix address cleanupAct serverAct =
         cleanupAct address
 
 -- | Establish a connection between client and server and then run
--- 'clientAct' and 'serverAct', in different threads.  Both actions
+-- the client and server actions in different threads.  Both actions
 -- get passed a connected 'Socket', used for communicating between
 -- client and server.  'tcpTest' makes sure that the 'Socket' is
 -- closed after the actions have run.
@@ -147,7 +145,7 @@ fdFlagsShouldBe _ _ _ = return ()
 #endif
 
 -- | Create an unconnected 'Socket' for sending UDP and receiving
--- datagrams and then run 'clientAct' and 'serverAct'.
+-- datagrams and then run the client and server actions.
 udpTest :: (Socket -> SockAddr -> IO a) -> (Socket -> IO b) -> IO ()
 udpTest client server =
     withPort $ test . setServerAction server . udp serverAddr client

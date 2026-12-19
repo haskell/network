@@ -16,7 +16,7 @@ import GHC.IO.Handle.FD (fdToHandle')
 
 import Network.Socket.Types
 
--- | Turns a Socket into an 'Handle'. By default, the new handle is
+-- | Turns a Socket into a 'Handle'. By default, the new handle is
 -- unbuffered. Use 'System.IO.hSetBuffering' to change the buffering.
 --
 -- Note that since a 'Handle' is automatically closed by a finalizer
@@ -25,7 +25,7 @@ import Network.Socket.Types
 -- close the 'Socket' after 'socketToHandle', call 'System.IO.hClose'
 -- on the 'Handle'.
 --
--- Caveat 'Handle' is not recommended for network programming in
+-- Caveat: 'Handle' is not recommended for network programming in
 -- Haskell, e.g. merely performing 'hClose' on a TCP socket won't
 -- cooperate with peer's 'gracefulClose', i.e. proper shutdown
 -- sequence with appropriate handshakes specified by the protocol.

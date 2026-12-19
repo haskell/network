@@ -1,6 +1,6 @@
 {-# OPTIONS_GHC -funbox-strict-fields #-}
 
--- | Support module for the POSIX 'sendmsg' system call.
+-- | Support module for the POSIX @sendmsg@ system call.
 module Network.Socket.Posix.MsgHdr (
     MsgHdr (..),
 ) where

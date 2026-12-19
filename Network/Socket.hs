@@ -60,10 +60,10 @@
 -- >         return sock
 -- >     loop sock = forever $ E.bracketOnError (accept sock) (close . fst)
 -- >         $ \(conn, _peer) -> void $
--- >             -- 'forkFinally' alone is unlikely to fail thus leaking @conn@,
--- >             -- but 'E.bracketOnError' above will be necessary if some
--- >             -- non-atomic setups (e.g. spawning a subprocess to handle
--- >             -- @conn@) before proper cleanup of @conn@ is your case
+-- >             -- 'forkFinally' alone is unlikely to fail and leak @conn@,
+-- >             -- but 'E.bracketOnError' above is needed if your case has
+-- >             -- non-atomic setup (e.g. spawning a subprocess to handle
+-- >             -- @conn@) before @conn@ is properly cleaned up
 -- >             forkFinally (server conn) (const $ gracefulClose conn 5000)
 --
 -- > {-# LANGUAGE OverloadedStrings #-}

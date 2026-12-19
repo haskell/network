@@ -37,8 +37,8 @@ instance Storable WSABuf where
         pokeByteOff p off_wsabuf_len (wsaBufLen iov)
 
 -- | @withWSABuf cs f@ executes the computation @f@, passing as argument a pair
--- consisting of a pointer to a temporarily allocated array of pointers to
--- WSABBUF made from @cs@ and the number of pointers (@length cs@).
+-- consisting of a pointer to a temporarily allocated array of
+-- WSABuf made from @cs@ and the number of elements (@length cs@).
 -- /Windows only/.
 withWSABuf :: [(Ptr Word8, Int)] -> ((Ptr WSABuf, Int) -> IO a) -> IO a
 withWSABuf [] f = f (nullPtr, 0)

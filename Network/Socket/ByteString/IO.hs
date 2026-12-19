@@ -365,7 +365,7 @@ createAndTrim' nbytes f = do
 
 -- | Suppose we try to transmit a list of chunks @cs@ via a gathering write
 -- operation and find that @n@ bytes were sent. Then @remainingChunks n cs@ is
--- list of chunks remaining to be sent.
+-- the list of chunks remaining to be sent.
 remainingChunks :: Int -> [ByteString] -> [ByteString]
 remainingChunks _ [] = []
 remainingChunks i (x : xs)
@@ -416,7 +416,7 @@ recvMsg
     :: Socket
     -- ^ Socket
     -> Int
-    -- ^ The maximum length of data to be received
+    -- ^ The maximum length of data to be received.
     --   If the total length is not large enough,
     --   'MSG_TRUNC' is returned
     -> Int

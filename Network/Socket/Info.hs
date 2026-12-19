@@ -260,7 +260,9 @@ class GetAddrInfo t where
     -- >>> addrAddress addr
     -- 127.0.0.1:80
     --
-    -- Polymorphic version: @since 3.2.3.0
+    -- The polymorphic version.
+    --
+    -- @since 3.2.3.0
     getAddrInfo
         :: Maybe AddrInfo
         -- ^ preferred socket type or protocol
@@ -708,7 +710,7 @@ unpackBits ((k, v) : xs) r
 -----------------------------------------------------------------------------
 
 -- | A utility function to open a socket with `AddrInfo`.
--- This is a just wrapper for the following code:
+-- This is just a wrapper for the following code:
 --
 -- > \addr -> socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
 openSocket :: AddrInfo -> IO Socket

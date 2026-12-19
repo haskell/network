@@ -50,9 +50,8 @@ foreign import ccall unsafe "getsockname"
 -- ---------------------------------------------------------------------------
 -- socketPort
 --
--- The port number the given socket is currently connected to can be
--- determined by calling $port$, is generally only useful when bind
--- was given $aNY\_PORT$.
+-- Mainly useful after binding to 'defaultPort', to learn the port
+-- which the system chose.
 
 -- | Getting the port of socket.
 --   `IOError` is thrown if a port is not available.

@@ -28,7 +28,7 @@ eqSnd y = \(_, y') -> y' == y
 --   LHS and RHS elements of a list of @Pair a b@ mappings and is the identity
 --   function if no matching pair is found
 --
---   If list contains duplicate matches, short-circuits to the first matching @Pair@
+--   If the list contains duplicate matches, short-circuits to the first matching @Pair@
 lookBetween :: (Eq a, Eq b) => [Pair a b] -> Either a b -> Either a b
 lookBetween ps = \case
     Left x | (_, y) : _ <- filter (eqFst x) ps -> Right y
@@ -55,7 +55,7 @@ namePrefix i name f x
         showParen (i > app_prec) $ showString name . showChar ' ' . f (app_prec + 1) x
 {-# INLINE namePrefix #-}
 
--- | Helper function for defining bijective Show instances that represents
+-- | Helper function for defining bijective Show instances that represent
 -- a common use-case where a constructor (or constructor-like pattern) name
 -- (optionally) precedes an internal value with a separate show function
 defShow

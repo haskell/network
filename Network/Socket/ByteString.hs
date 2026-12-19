@@ -79,7 +79,7 @@ import Network.Socket.Types
 --
 -- but potentially more efficient.
 --
--- Vectored I\/O are often useful when implementing network protocols
+-- Vectored I\/O is often useful when implementing network protocols
 -- that, for example, group data into segments consisting of one or
 -- more fixed-length headers followed by a variable-length body.
 

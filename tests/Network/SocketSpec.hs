@@ -417,7 +417,7 @@ spec = do
             isSupportedSockAddr addr `shouldBe` True
 
     describe "socketPair" $ do
-        it "can send and recieve bi-directionally" $ do
+        it "can send and receive bi-directionally" $ do
             (s1, s2) <- socketPair AF_UNIX Stream defaultProtocol
             void $ send s1 testMsg
             recv s2 1024 `shouldReturn` testMsg
@@ -1041,7 +1041,7 @@ unixSpec =
             abstractSpec
 
             describe "sendFd/recvFd" $ do
-                it "can send and recieve a file descriptor" $ do
+                it "can send and receive a file descriptor" $ do
                     (s1, s2) <- socketPair AF_UNIX Stream defaultProtocol
                     (s3, s4) <- socketPair AF_UNIX Stream defaultProtocol
                     withFdSocket s1 $ \fd1 -> void $ sendFd s3 fd1
@@ -1076,14 +1076,14 @@ unixSpec =
             {- The below test fails on many *BSD systems, because the getsockopt()
             call that underlies getpeereid() does not have the same meaning for
             all address families, but the C-library was not checking that the
-            provided sock is an AF_UNIX socket.  This will fixed some day, but
-            we should not fail on those systems in the mean-time.  The upstream
+            provided sock is an AF_UNIX socket.  This will be fixed some day, but
+            we should not fail on those systems in the meantime.  The upstream
             C-library fix is to call getsockname() and check the address family
             before calling `getpeereid()`.  We could duplicate that in our own
             code, and then this test would work on those platforms that have
             `getpeereid()` and not the SO_PEERCRED socket option.
 
-            it "return nothing for non-UNIX-domain socket" $ do
+            it "returns nothing for a non-UNIX-domain socket" $ do
                 when isUnixDomainSocketAvailable $ do
                     s <- socket AF_INET Stream defaultProtocol
                     cred1 <- getPeerCredential s
@@ -1108,7 +1108,7 @@ abstractSpec = do
             void $ sendTo client testMsg name
             recvFrom server 1024 `shouldReturn` (testMsg, from)
 
-    it "can end-to-end with an abstract socket" $ do
+    it "works end-to-end with an abstract socket" $ do
         let
             abstractAddress = toEnum 0:"/haskell/network/abstract"
             client sock = send sock testMsg

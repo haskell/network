@@ -360,7 +360,7 @@ English on every OS, Windows included, rather than gai_strerror's.
   This also deprecated `fdSocket` in favor of `unsafeFdSocket` and
   `withFdSocket`.
   [#423](https://github.com/haskell/network/pull/423)
-* `socketToFd`: Duplicates a socket as a file desriptor and closes the source
+* `socketToFd`: Duplicates a socket as a file descriptor and closes the source
   socket.
   [#424](https://github.com/haskell/network/pull/424)
 
