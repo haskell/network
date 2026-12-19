@@ -16,7 +16,7 @@ import Network.Socket.Win32.Load
 import Network.Socket.Win32.MsgHdr (MsgHdr (..))
 import Network.Socket.Win32.WSABuf
 
-type DWORD   = Word32
+type DWORD = Word32
 type LPDWORD = Ptr DWORD
 
 -- | One gathering write, which may send only part of the data.
@@ -26,8 +26,9 @@ sendManyOnce s cs =
         withFdSocket s $ \fd -> do
             let len = fromIntegral wsabsLen
             alloca $ \send_ptr -> do
-                _ <- throwSocketErrorWaitWrite s "Network.Socket.ByteString.sendMany" $
-                       c_wsasend fd wsabsPtr len send_ptr 0 nullPtr nullPtr
+                _ <-
+                    throwSocketErrorWaitWrite s "Network.Socket.ByteString.sendMany" $
+                        c_wsasend fd wsabsPtr len send_ptr 0 nullPtr nullPtr
                 peek send_ptr
 
 -- | One gathering write to the address, which may send only part of the
@@ -36,20 +37,22 @@ sendManyToOnce :: Socket -> [ByteString] -> SockAddr -> IO Int
 sendManyToOnce s cs addr =
     fmap fromIntegral $ withSockAddr addr $ \addrPtr addrSize ->
         withWSABuffromBS cs $ \(wsabsPtr, wsabsLen) -> do
-            let msgHdr = MsgHdr {
-                    msgName      = addrPtr
-                  , msgNameLen   = fromIntegral addrSize
-                  , msgBuffer    = wsabsPtr
-                  , msgBufferLen = fromIntegral wsabsLen
-                  , msgCtrl      = nullPtr
-                  , msgCtrlLen   = 0
-                  , msgFlags     = 0
-                  }
+            let msgHdr =
+                    MsgHdr
+                        { msgName = addrPtr
+                        , msgNameLen = fromIntegral addrSize
+                        , msgBuffer = wsabsPtr
+                        , msgBufferLen = fromIntegral wsabsLen
+                        , msgCtrl = nullPtr
+                        , msgCtrlLen = 0
+                        , msgFlags = 0
+                        }
             withFdSocket s $ \fd -> do
                 wsaSendMsg <- mkSendMsgUnsafe <$> getWSASendMsg fd
                 with msgHdr $ \msgHdrPtr ->
                     alloca $ \send_ptr -> do
-                        _ <- throwSocketErrorWaitWrite s "Network.Socket.ByteString.sendManyTo" $
+                        _ <-
+                            throwSocketErrorWaitWrite s "Network.Socket.ByteString.sendManyTo" $
                                 wsaSendMsg fd (castPtr msgHdrPtr) 0 send_ptr nullPtr nullPtr
                         peek send_ptr
 
@@ -58,4 +61,12 @@ withWSABuffromBS :: [ByteString] -> ((Ptr WSABuf, Int) -> IO a) -> IO a
 withWSABuffromBS cs f = withBufSizs cs $ \bufsizs -> withWSABuf bufsizs f
 
 foreign import ccall unsafe "WSASend"
-  c_wsasend :: CSocket -> Ptr WSABuf -> DWORD -> LPDWORD -> DWORD -> Ptr () -> Ptr () -> IO CInt
+    c_wsasend
+        :: CSocket
+        -> Ptr WSABuf
+        -> DWORD
+        -> LPDWORD
+        -> DWORD
+        -> Ptr ()
+        -> Ptr ()
+        -> IO CInt

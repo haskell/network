@@ -1,19 +1,19 @@
 {-# LANGUAGE ScopedTypeVariables #-}
 
 module Network.Socket.Shutdown (
-    ShutdownCmd(..)
-  , shutdown
-  , gracefulClose
-  , unsafeGracefulClose
-  , Drained (..)
-  , gracefulCloseWith
-  , unsafeGracefulCloseWith
-  ) where
+    ShutdownCmd (..),
+    shutdown,
+    gracefulClose,
+    unsafeGracefulClose,
+    Drained (..),
+    gracefulCloseWith,
+    unsafeGracefulCloseWith,
+) where
 
 import Control.Concurrent (rtsSupportsBoundThreads, yield)
 import Control.Concurrent.STM
 import qualified Control.Exception as E
-import Foreign.Marshal.Alloc (mallocBytes, free)
+import Foreign.Marshal.Alloc (free, mallocBytes)
 import qualified System.IO.Error as E
 import System.Timeout
 
@@ -34,8 +34,8 @@ data ShutdownCmd
 
 sdownCmdToInt :: ShutdownCmd -> CInt
 sdownCmdToInt ShutdownReceive = 0
-sdownCmdToInt ShutdownSend    = 1
-sdownCmdToInt ShutdownBoth    = 2
+sdownCmdToInt ShutdownSend = 1
+sdownCmdToInt ShutdownBoth = 2
 
 -- | Shut down one or both halves of the connection, depending on the
 -- second argument to the function.  If the second argument is
@@ -46,12 +46,13 @@ shutdown :: Socket -> ShutdownCmd -> IO ()
 shutdown s stype = shutdown' `annotateIOException` show s
   where
     shutdown' =
-      void $ withFdSocket s $ \fd ->
-        throwSocketErrorIfMinus1Retry_ "Network.Socket.shutdown" $
-          c_shutdown fd $ sdownCmdToInt stype
+        void $ withFdSocket s $ \fd ->
+            throwSocketErrorIfMinus1Retry_ "Network.Socket.shutdown" $
+                c_shutdown fd $
+                    sdownCmdToInt stype
 
 foreign import ccall unsafe "shutdown"
-  c_shutdown :: CSocket -> CInt -> IO CInt
+    c_shutdown :: CSocket -> CInt -> IO CInt
 
 -- | Closing a socket gracefully.
 --   This sends TCP FIN and reads and discards what the peer sends, up to
@@ -109,7 +110,8 @@ gracefulCloseBy closer s tmout0
         void $ gracefulCloseWithBy closer s (check =<< readTVar late)
     | otherwise = finishBy closer s () $ recvEOFtimeout s tmout0
 
-gracefulCloseWithBy :: (Socket -> IO ()) -> Socket -> STM a -> IO (Either a Drained)
+gracefulCloseWithBy
+    :: (Socket -> IO ()) -> Socket -> STM a -> IO (Either a Drained)
 gracefulCloseWithBy closer s giveUp =
     finishBy closer s (Right PeerClosed) $ drain s giveUp
 
@@ -123,14 +125,14 @@ finishBy closer s gone wait =
         -- Sending TCP FIN.
         ex <- E.tryIOError $ shutdown s ShutdownSend
         case ex of
-          -- Don't catch asynchronous exceptions
-          Left _ -> return gone
-          Right () -> do
-              -- Giving CPU time to other threads hoping that
-              -- FIN arrives meanwhile.
-              yield
-              -- Waiting TCP FIN.
-              E.bracket (mallocBytes bufSize) free wait
+            -- Don't catch asynchronous exceptions
+            Left _ -> return gone
+            Right () -> do
+                -- Giving CPU time to other threads hoping that
+                -- FIN arrives meanwhile.
+                yield
+                -- Waiting TCP FIN.
+                E.bracket (mallocBytes bufSize) free wait
 
 -- Waiting for the peer's FIN, draining what arrives before it.  The
 -- receive is given up on rather than interrupted: an asynchronous
@@ -141,8 +143,10 @@ drain :: Socket -> STM a -> Ptr Word8 -> IO (Either a Drained)
 drain s giveUp buf = loop 0
   where
     loop n0 = do
-        r <- E.try $ withReadable s giveUp $
-            recvBufNoWaitOr (throwSocketError "Network.Socket.gracefulClose") s buf bufSize
+        r <-
+            E.try $
+                withReadable s giveUp $
+                    recvBufNoWaitOr (throwSocketError "Network.Socket.gracefulClose") s buf bufSize
         case r of
             -- An error, such as a reset: the connection is gone.
             Left (_ :: E.IOException) -> return $ Right PeerClosed

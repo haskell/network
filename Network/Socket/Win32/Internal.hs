@@ -11,6 +11,7 @@ module Network.Socket.Win32.Internal (
     waitReadSocket,
     waitWriteSocket,
     withSocketsDo,
+
     -- * Windows only
     c_getLastError,
     throwSocketErrorIfMinus1ButRetry,
@@ -55,8 +56,9 @@ throwSocketErrorIfMinus1RetryMayBlock
     :: (Eq a, Num a) => String -> IO b -> IO a -> IO a
 throwSocketErrorIfMinus1RetryMayBlock =
     throwSocketErrorIfMinus1RetryMayBlockBut (const False)
-{-# SPECIALIZE throwSocketErrorIfMinus1RetryMayBlock
-        :: String -> IO b -> IO CInt -> IO CInt #-}
+{-# SPECIALIZE throwSocketErrorIfMinus1RetryMayBlock ::
+    String -> IO b -> IO CInt -> IO CInt
+    #-}
 
 throwSocketErrorIfMinus1RetryMayBlockBut
     :: (Eq a, Num a) => (CInt -> Bool) -> String -> IO b -> IO a -> IO a
@@ -64,9 +66,11 @@ throwSocketErrorIfMinus1RetryMayBlockBut exempt name on_block act = loop
   where
     loop = do
         r <- throwSocketErrorIfMinus1ButRetry exempt' name act
-        if r /= -1 then return r else do
-            rc <- c_getLastError
-            if rc == wsaEWOULDBLOCK then on_block >> loop else return r
+        if r /= -1
+            then return r
+            else do
+                rc <- c_getLastError
+                if rc == wsaEWOULDBLOCK then on_block >> loop else return r
     exempt' rc = rc == wsaEWOULDBLOCK || exempt rc
 
 -- | Throw the current Winsock error if the action returns @-1@, unless
@@ -90,10 +94,10 @@ throwSocketErrorIfMinus1ButRetry exempt name act = do
 
 -- | The current Winsock error code (@WSAGetLastError@).
 foreign import ccall unsafe "WSAGetLastError"
-  c_getLastError :: IO CInt
+    c_getLastError :: IO CInt
 
 foreign import ccall unsafe "getWSErrorDescr"
-  c_getWSError :: CInt -> IO (Ptr CChar)
+    c_getWSError :: CInt -> IO (Ptr CChar)
 
 -- | A description of a Winsock error code.
 winsockErrorString :: CInt -> IO String
@@ -115,7 +119,8 @@ withOverlappedSocket
     -> (CInt -> Maybe Int)
     -> IO Int
 withOverlappedSocket name fd start result = do
-    r <- Mgr.withOverlapped name (wordPtrToPtr $ fromIntegral fd) 0 startCB completionCB
+    r <-
+        Mgr.withOverlapped name (wordPtrToPtr $ fromIntegral fd) 0 startCB completionCB
     case r of
         Mgr.IOSuccess (Right n) -> return n
         Mgr.IOSuccess (Left rc) -> throwSocketErrorCode name rc
@@ -125,11 +130,14 @@ withOverlappedSocket name fd start result = do
     -- succeeds at once, so the I/O manager resolves that case too.
     startCB ov = do
         ret <- start ov
-        if ret == 0 then return Mgr.CbPending else do
-            rc <- c_getLastError
-            return $ if rc == errorIoPending
-                then Mgr.CbPending
-                else Mgr.CbError (fromIntegral rc)
+        if ret == 0
+            then return Mgr.CbPending
+            else do
+                rc <- c_getLastError
+                return $
+                    if rc == errorIoPending
+                        then Mgr.CbPending
+                        else Mgr.CbError (fromIntegral rc)
     completionCB st bytes = Mgr.ioSuccess $ case c_winsock_code st of
         0 -> Right $ fromIntegral bytes
         rc -> maybe (Left rc) Right $ result rc
@@ -139,7 +147,7 @@ withOverlappedSocket name fd start result = do
 -- error (GHC 9.14.2 and later) when the operation completed through the port,
 -- a Winsock code when it failed at once.
 foreign import ccall unsafe "hsnet_winsock_code"
-  c_winsock_code :: Word32 -> CInt
+    c_winsock_code :: Word32 -> CInt
 
 waitReadSocket, waitWriteSocket :: Socket -> CSocket -> IO ()
 waitReadSocket s _ = afdWait "waitReadSocket" afdRead s
@@ -156,12 +164,15 @@ withSocketsInit = unsafePerformIO $ do
     -- The I/O manager is the executable's choice, made at start-up.
     case ioSubSystem of
         IoNative -> return ()
-        IoPOSIX -> ioError $ userError $
-            "Network.Socket: network needs the WinIO I/O manager on Windows: "
-                ++ "run with +RTS --io-manager=native -RTS, or link with "
-                ++ "-with-rtsopts=--io-manager=native"
+        IoPOSIX ->
+            ioError $
+                userError $
+                    "Network.Socket: network needs the WinIO I/O manager on Windows: "
+                        ++ "run with +RTS --io-manager=native -RTS, or link with "
+                        ++ "-with-rtsopts=--io-manager=native"
     x <- initWinSock
-    when (x /= 0) $ ioError $
-      userError "Network.Socket.Internal.withSocketsDo: Failed to initialise WinSock"
+    when (x /= 0) $
+        ioError $
+            userError "Network.Socket.Internal.withSocketsDo: Failed to initialise WinSock"
 
 foreign import ccall unsafe "initWinSock" initWinSock :: IO Int

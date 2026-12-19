@@ -9,9 +9,9 @@ module Network.Socket.Win32.Syscall (
     connectNext,
 ) where
 
-import qualified GHC.Event.Windows as Mgr
 import Foreign.Marshal.Alloc (alloca)
 import Foreign.Marshal.Utils (with)
+import qualified GHC.Event.Windows as Mgr
 import System.Win32.Types (failIfFalse_)
 
 import Network.Socket.Cbits
@@ -36,19 +36,27 @@ setupAccepted fd = do
 --   length of the peer's address.
 acceptFd :: Socket -> CSocket -> Ptr sa -> Int -> IO (CSocket, Int)
 acceptFd listing_sock fd sa sz = with (fromIntegral sz) $ \ptr_len -> do
-    new_fd <- throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
-        (c_accept fd sa ptr_len)
+    new_fd <-
+        throwSocketErrorWaitRead
+            listing_sock
+            "Network.Socket.accept"
+            (c_accept fd sa ptr_len)
     len <- peek ptr_len
     return (new_fd, fromIntegral len)
 
 -- | 'acceptFd' which does not wait: 'Nothing' if no connection is queued.
 acceptFdNoWait :: CSocket -> Ptr sa -> Int -> IO (Maybe (CSocket, Int))
 acceptFdNoWait fd sa sz = with (fromIntegral sz) $ \ptr_len -> do
-    new_fd <- throwSocketErrorIfMinus1ButRetry (== wsaEWOULDBLOCK)
-        "Network.Socket.accept" (c_accept fd sa ptr_len)
-    if new_fd == -1 then return Nothing else do
-        len <- peek ptr_len
-        return $ Just (new_fd, fromIntegral len)
+    new_fd <-
+        throwSocketErrorIfMinus1ButRetry
+            (== wsaEWOULDBLOCK)
+            "Network.Socket.accept"
+            (c_accept fd sa ptr_len)
+    if new_fd == -1
+        then return Nothing
+        else do
+            len <- peek ptr_len
+            return $ Just (new_fd, fromIntegral len)
 
 -- | Associating a socket with the I/O manager, skipping the completion
 --   port for an operation that finishes at once, and making it
@@ -69,9 +77,9 @@ associateSocket loc fd = do
 reportConnReset :: Socket -> Bool -> IO ()
 reportConnReset s report =
     with (if report then 1 else 0 :: Word32) $ \val ->
-    alloca $ \ret ->
-      void $ withFdSocket s $ \fd ->
-        c_WSAIoctl fd sioUDPConnReset val 4 nullPtr 0 ret nullPtr nullPtr
+        alloca $ \ret ->
+            void $ withFdSocket s $ \fd ->
+                c_WSAIoctl fd sioUDPConnReset val 4 nullPtr 0 ret nullPtr nullPtr
 
 -- | What to do after @connect@ has failed.
 data ConnectNext = ConnectRetry | ConnectWait
@@ -85,7 +93,7 @@ connectNext errLoc = do
         else throwSocketErrorCode errLoc rc
 
 foreign import ccall unsafe "accept"
-  c_accept :: CSocket -> Ptr sa -> Ptr CInt{-CSockLen???-} -> IO CSocket
+    c_accept :: CSocket -> Ptr sa -> Ptr CInt {-CSockLen???-} -> IO CSocket
 
 foreign import ccall unsafe "hsnet_set_nonblock"
     c_set_nonblock :: CSocket -> IO CInt
@@ -99,5 +107,14 @@ foreign import ccall unsafe "windows.h SetFileCompletionNotificationModes"
 -- int WSAIoctl(SOCKET, DWORD, LPVOID, DWORD, LPVOID, DWORD, LPDWORD,
 --              LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE)
 foreign import ccall unsafe "WSAIoctl"
-  c_WSAIoctl :: CSocket -> Word32 -> Ptr Word32 -> Word32 -> Ptr () -> Word32
-             -> Ptr Word32 -> Ptr () -> Ptr () -> IO CInt
+    c_WSAIoctl
+        :: CSocket
+        -> Word32
+        -> Ptr Word32
+        -> Word32
+        -> Ptr ()
+        -> Word32
+        -> Ptr Word32
+        -> Ptr ()
+        -> Ptr ()
+        -> IO CInt

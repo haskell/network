@@ -4,11 +4,11 @@
 
 module Network.Socket.Syscall where
 
+import qualified Control.Exception as E
 import Data.Either (isRight)
 import Data.Foldable (traverse_)
 import Data.Functor.Identity (Identity (..))
 import Data.Traversable (for)
-import qualified Control.Exception as E
 import System.IO.Error (catchIOError)
 
 #ifdef HAVE_ADVANCED_SOCKET_FLAGS
@@ -56,12 +56,15 @@ import qualified Network.Socket.Posix.Syscall as P
 -- >>> Network.Socket.bind sock (addrAddress addr)
 -- >>> getSocketName sock
 -- 127.0.0.1:5000
-socket :: Family         -- Family Name (usually AF_INET)
-       -> SocketType     -- Socket Type (usually Stream)
-       -> ProtocolNumber -- Protocol Number (getProtocolByName to find value)
-       -> IO Socket      -- Unconnected Socket
-socket family stype protocol = withSocketsDo $
-    E.bracketOnError create c_close setProp `annotateIOException` (show stype ++ " " ++ show protocol)
+socket
+    :: Family -- Family Name (usually AF_INET)
+    -> SocketType -- Socket Type (usually Stream)
+    -> ProtocolNumber -- Protocol Number (getProtocolByName to find value)
+    -> IO Socket -- Unconnected Socket
+socket family stype protocol =
+    withSocketsDo $
+        E.bracketOnError create c_close setProp
+            `annotateIOException` (show stype ++ " " ++ show protocol)
   where
     setProp fd = do
         -- Let's ensure that the socket (file descriptor) is closed even on
@@ -84,8 +87,10 @@ socket family stype protocol = withSocketsDo $
         when (family == AF_INET6 && stype `elem` [Stream, Datagram]) $
             unsetIPv6OnlyOption s
 
-    setDontFragment s = when (family == AF_INET) $ whenSupported DontFragment $
-      setSocketOption s DontFragment 1 `catchIOError` \_ -> return ()
+    setDontFragment s =
+        when (family == AF_INET) $
+            whenSupported DontFragment $
+                setSocketOption s DontFragment 1 `catchIOError` \_ -> return ()
 
     unsetConnReset s = when (stype == Datagram) $ reportConnReset s False
 
@@ -134,8 +139,8 @@ reportConnReset = P.reportConnReset
 -- use port.
 bind :: SocketAddress sa => Socket -> sa -> IO ()
 bind s sa = withSocketAddress sa $ \p_sa siz -> void $ withFdSocket s $ \fd -> do
-  let sz = fromIntegral siz
-  throwSocketErrorIfMinus1Retry "Network.Socket.bind" (c_bind fd p_sa sz)
+    let sz = fromIntegral siz
+    throwSocketErrorIfMinus1Retry "Network.Socket.bind" (c_bind fd p_sa sz)
 
 -----------------------------------------------------------------------------
 -- Connecting a socket
@@ -166,16 +171,18 @@ connectLoop s p_sa sz whenWritable = withFdSocket s $ \fd -> loop fd
   where
     errLoc = "Network.Socket.connect: " ++ show s
     loop fd = do
-       r <- c_connect fd p_sa sz
-       if r /= -1 then return (Right ()) else do
-           next <- P.connectNext errLoc
-           case next of
-             P.ConnectRetry -> loop fd
-             P.ConnectWait  -> whenWritable connected
+        r <- c_connect fd p_sa sz
+        if r /= -1
+            then return (Right ())
+            else do
+                next <- P.connectNext errLoc
+                case next of
+                    P.ConnectRetry -> loop fd
+                    P.ConnectWait -> whenWritable connected
 
     connected = do
-       err <- getSocketOption s SoError
-       when (err /= 0) $ throwSocketErrorCode errLoc (fromIntegral err)
+        err <- getSocketOption s SoError
+        when (err /= 0) $ throwSocketErrorCode errLoc (fromIntegral err)
 
 -----------------------------------------------------------------------------
 -- Listen
@@ -188,7 +195,8 @@ listen s backlog = withFdSocket s listen' `annotateIOException` show s
   where
     listen' fd =
         throwSocketErrorIfMinus1Retry_ "Network.Socket.listen" $
-            c_listen fd $ fromIntegral backlog
+            c_listen fd $
+                fromIntegral backlog
 
 -----------------------------------------------------------------------------
 -- Accept
@@ -207,8 +215,11 @@ listen s backlog = withFdSocket s listen' `annotateIOException` show s
 -- On Unix, FD_CLOEXEC is set to the new 'Socket'; on Windows, it is not
 -- inherited by child processes.
 accept :: SocketAddress sa => Socket -> IO (Socket, sa)
-accept listing_sock = runIdentity <$> acceptBy
-    (\fd sa sz -> Identity <$> P.acceptFd listing_sock fd sa sz) listing_sock
+accept listing_sock =
+    runIdentity
+        <$> acceptBy
+            (\fd sa sz -> Identity <$> P.acceptFd listing_sock fd sa sz)
+            listing_sock
 
 -- | 'accept' which does not wait: 'Nothing' if no connection is queued.
 acceptNoWait :: SocketAddress sa => Socket -> IO (Maybe (Socket, sa))
@@ -217,7 +228,8 @@ acceptNoWait = acceptBy P.acceptFdNoWait
 acceptBy
     :: (SocketAddress sa, Traversable f)
     => (CSocket -> Ptr sa -> Int -> IO (f (CSocket, Int)))
-    -> Socket -> IO (f (Socket, sa))
+    -> Socket
+    -> IO (f (Socket, sa))
 acceptBy acceptFd listing_sock = withNewSocketAddress $ \new_sa sz ->
     withFdSocket listing_sock $ \listing_fd -> do
         r <- E.bracketOnError (acceptFd listing_fd new_sa sz) (traverse_ (c_close . fst)) $
@@ -228,10 +240,10 @@ acceptBy acceptFd listing_sock = withNewSocketAddress $ \new_sa sz ->
         for r $ \(new_sock, len) -> (,) new_sock <$> peekSocketAddressLen new_sa len
 
 foreign import ccall unsafe "socket"
-  c_socket :: CInt -> CInt -> CInt -> IO CSocket
+    c_socket :: CInt -> CInt -> CInt -> IO CSocket
 foreign import ccall unsafe "bind"
-  c_bind :: CSocket -> Ptr sa -> CInt{-CSockLen???-} -> IO CInt
+    c_bind :: CSocket -> Ptr sa -> CInt {-CSockLen???-} -> IO CInt
 foreign import ccall unsafe "connect"
-  c_connect :: CSocket -> Ptr sa -> CInt{-CSockLen???-} -> IO CInt
+    c_connect :: CSocket -> Ptr sa -> CInt {-CSockLen???-} -> IO CInt
 foreign import ccall unsafe "listen"
-  c_listen :: CSocket -> CInt -> IO CInt
+    c_listen :: CSocket -> CInt -> IO CInt

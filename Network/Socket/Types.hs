@@ -1,105 +1,181 @@
 {-# LANGUAGE CPP #-}
-{-# LANGUAGE MagicHash, UnboxedTuples #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE GeneralizedNewtypeDeriving #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE MagicHash #-}
 {-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE StandaloneDeriving #-}
-{-# LANGUAGE GeneralizedNewtypeDeriving #-}
+{-# LANGUAGE UnboxedTuples #-}
 
 #include "HsNetDef.h"
 
 module Network.Socket.Types (
     -- * Socket type
-      Socket
-    , CSocket
-    , withFdSocket
-    , unsafeFdSocket
-    , touchSocket
-    , socketToFd
-    , fdSocket
-    , mkSocket
-    , invalidateSocket
-    , labelSocket
-    , socketLabel
-    , close
-    , close'
-    , unsafeClose
-    , c_close
+    Socket,
+    CSocket,
+    withFdSocket,
+    unsafeFdSocket,
+    touchSocket,
+    socketToFd,
+    fdSocket,
+    mkSocket,
+    invalidateSocket,
+    labelSocket,
+    socketLabel,
+    close,
+    close',
+    unsafeClose,
+    c_close,
+
     -- * Types of socket
-    , SocketType(GeneralSocketType, UnsupportedSocketType, NoSocketType
-                , Stream, Datagram, Raw, RDM, SeqPacket)
-    , isSupportedSocketType
-    , packSocketType
-    , unpackSocketType
+    SocketType (
+        GeneralSocketType,
+        UnsupportedSocketType,
+        NoSocketType,
+        Stream,
+        Datagram,
+        Raw,
+        RDM,
+        SeqPacket
+    ),
+    isSupportedSocketType,
+    packSocketType,
+    unpackSocketType,
 
     -- * Family
-    , Family(GeneralFamily, UnsupportedFamily
-            ,AF_UNSPEC,AF_UNIX,AF_INET,AF_INET6,AF_IMPLINK,AF_PUP,AF_CHAOS
-            ,AF_NS,AF_NBS,AF_ECMA,AF_DATAKIT,AF_CCITT,AF_SNA,AF_DECnet
-            ,AF_DLI,AF_LAT,AF_HYLINK,AF_APPLETALK,AF_ROUTE,AF_NETBIOS
-            ,AF_NIT,AF_802,AF_ISO,AF_OSI,AF_NETMAN,AF_X25,AF_AX25,AF_OSINET
-            ,AF_GOSSIP,AF_IPX,Pseudo_AF_XTP,AF_CTF,AF_WAN,AF_SDL,AF_NETWARE
-            ,AF_NDD,AF_INTF,AF_COIP,AF_CNT,Pseudo_AF_RTIP,Pseudo_AF_PIP
-            ,AF_SIP,AF_ISDN,Pseudo_AF_KEY,AF_NATM,AF_ARP,Pseudo_AF_HDRCMPLT
-            ,AF_ENCAP,AF_LINK,AF_RAW,AF_RIF,AF_NETROM,AF_BRIDGE,AF_ATMPVC
-            ,AF_ROSE,AF_NETBEUI,AF_SECURITY,AF_PACKET,AF_ASH,AF_ECONET
-            ,AF_ATMSVC,AF_IRDA,AF_PPPOX,AF_WANPIPE,AF_BLUETOOTH,AF_CAN)
-    , isSupportedFamily
-    , packFamily
-    , unpackFamily
+    Family (
+        GeneralFamily,
+        UnsupportedFamily,
+        AF_UNSPEC,
+        AF_UNIX,
+        AF_INET,
+        AF_INET6,
+        AF_IMPLINK,
+        AF_PUP,
+        AF_CHAOS,
+        AF_NS,
+        AF_NBS,
+        AF_ECMA,
+        AF_DATAKIT,
+        AF_CCITT,
+        AF_SNA,
+        AF_DECnet,
+        AF_DLI,
+        AF_LAT,
+        AF_HYLINK,
+        AF_APPLETALK,
+        AF_ROUTE,
+        AF_NETBIOS,
+        AF_NIT,
+        AF_802,
+        AF_ISO,
+        AF_OSI,
+        AF_NETMAN,
+        AF_X25,
+        AF_AX25,
+        AF_OSINET,
+        AF_GOSSIP,
+        AF_IPX,
+        Pseudo_AF_XTP,
+        AF_CTF,
+        AF_WAN,
+        AF_SDL,
+        AF_NETWARE,
+        AF_NDD,
+        AF_INTF,
+        AF_COIP,
+        AF_CNT,
+        Pseudo_AF_RTIP,
+        Pseudo_AF_PIP,
+        AF_SIP,
+        AF_ISDN,
+        Pseudo_AF_KEY,
+        AF_NATM,
+        AF_ARP,
+        Pseudo_AF_HDRCMPLT,
+        AF_ENCAP,
+        AF_LINK,
+        AF_RAW,
+        AF_RIF,
+        AF_NETROM,
+        AF_BRIDGE,
+        AF_ATMPVC,
+        AF_ROSE,
+        AF_NETBEUI,
+        AF_SECURITY,
+        AF_PACKET,
+        AF_ASH,
+        AF_ECONET,
+        AF_ATMSVC,
+        AF_IRDA,
+        AF_PPPOX,
+        AF_WANPIPE,
+        AF_BLUETOOTH,
+        AF_CAN
+    ),
+    isSupportedFamily,
+    packFamily,
+    unpackFamily,
 
     -- * Socket address typeclass
-    , SocketAddress(..)
-    , withSocketAddress
-    , withNewSocketAddress
+    SocketAddress (..),
+    withSocketAddress,
+    withNewSocketAddress,
 
     -- * Socket address type
-    , SockAddr(..)
-    , isSupportedSockAddr
-    , HostAddress
-    , hostAddressToTuple
-    , hostAddressToTuple'
-    , tupleToHostAddress
-    , HostAddress6
-    , hostAddress6ToTuple
-    , tupleToHostAddress6
-    , FlowInfo
-    , ScopeID
-    , peekSockAddr
-    , pokeSockAddr
-    , withSockAddr
+    SockAddr (..),
+    isSupportedSockAddr,
+    HostAddress,
+    hostAddressToTuple,
+    hostAddressToTuple',
+    tupleToHostAddress,
+    HostAddress6,
+    hostAddress6ToTuple,
+    tupleToHostAddress6,
+    FlowInfo,
+    ScopeID,
+    peekSockAddr,
+    pokeSockAddr,
+    withSockAddr,
 
     -- * Null socket address type
-    , NullSockAddr(..)
+    NullSockAddr (..),
 
     -- * Unsorted
-    , ProtocolNumber
-    , defaultProtocol
-    , PortNumber
-    , defaultPort
+    ProtocolNumber,
+    defaultProtocol,
+    PortNumber,
+    defaultPort,
 
     -- * Low-level helpers
-    , zeroMemory
-    , htonl
-    , ntohl
-    , In6Addr(..)
+    zeroMemory,
+    htonl,
+    ntohl,
+    In6Addr (..),
 
     -- * Multicast Group
-    , MulticastGroup(..)
-    ) where
+    MulticastGroup (..),
+) where
 
-import Data.IORef (IORef, newIORef, readIORef, atomicModifyIORef', mkWeakIORef, modifyIORef')
+import Control.DeepSeq (NFData (..))
+import Data.IORef (
+    IORef,
+    atomicModifyIORef',
+    mkWeakIORef,
+    modifyIORef',
+    newIORef,
+    readIORef,
+ )
 import Foreign.C.Error (throwErrno)
 import Foreign.Marshal.Alloc
 import GHC.Conc (closeFdWith)
-import System.Posix.Types (Fd)
-import Control.DeepSeq (NFData (..))
 import GHC.Exts (touch#)
+import GHC.IO (IO (..))
 import GHC.IORef (IORef (..))
 import GHC.STRef (STRef (..))
-import GHC.IO (IO (..))
+import System.Posix.Types (Fd)
 
 import qualified Text.Read as P
 
@@ -111,7 +187,6 @@ import Network.Socket.Imports
 ----- readshow module import
 import Network.Socket.ReadShow
 
-
 -----------------------------------------------------------------------------
 
 #if defined(mingw32_HOST_OS)
@@ -122,10 +197,11 @@ type CSocket = CInt
 #endif
 
 -- | Basic type for a socket.
-data Socket = Socket
-    (IORef CSocket)
-    CSocket {- for Show -}
-    (IORef String) {- for IOException annotation -}
+data Socket
+    = Socket
+        (IORef CSocket)
+        CSocket {- for Show -}
+        (IORef String {- for IOException annotation -})
 
 instance Show Socket where
     show (Socket _ ofd _) = "<socket: " ++ show ofd ++ ">"
@@ -134,6 +210,7 @@ instance Eq Socket where
     Socket ref1 _ _ == Socket ref2 _ _ = ref1 == ref2
 
 {-# DEPRECATED fdSocket "Use withFdSocket or unsafeFdSocket instead" #-}
+
 -- | Currently, this is an alias of `unsafeFdSocket`.
 fdSocket :: Socket -> IO CSocket
 fdSocket = unsafeFdSocket
@@ -176,11 +253,11 @@ touchSocket (Socket ref _ _) = touch ref
 
 touch :: IORef a -> IO ()
 touch (IORef (STRef mutVar)) =
-  -- Thanks to a GHC issue, this touch# may not be quite guaranteed
-  -- to work. There's talk of replacing the touch# primop with one
-  -- that works better with the optimizer. But this seems to be the
-  -- "right" way to do it for now.
-  IO $ \s -> (# touch# mutVar s, () #)
+    -- Thanks to a GHC issue, this touch# may not be quite guaranteed
+    -- to work. There's talk of replacing the touch# primop with one
+    -- that works better with the optimizer. But this seems to be the
+    -- "right" way to do it for now.
+    IO $ \s -> (# touch# mutVar s, () #)
 
 -- | Get a file descriptor from a 'Socket'. The socket will never
 -- be closed automatically before @withFdSocket@ completes, but
@@ -194,14 +271,14 @@ touch (IORef (STRef mutVar)) =
 -- Since: 3.1.0.0
 withFdSocket :: Socket -> (CSocket -> IO r) -> IO r
 withFdSocket (Socket ref _ _) f = do
-  fd <- readIORef ref
-  -- Should we throw an exception if the socket is already invalid?
-  -- That will catch some mistakes but certainly not all.
+    fd <- readIORef ref
+    -- Should we throw an exception if the socket is already invalid?
+    -- That will catch some mistakes but certainly not all.
 
-  r <- f fd
+    r <- f fd
 
-  touch ref
-  return r
+    touch ref
+    return r
 
 -- | Socket is closed and a duplicated file descriptor is returned.
 --   The duplicated descriptor is no longer subject to the possibility
@@ -240,11 +317,11 @@ invalidSocket = c_INVALID_SOCKET
 invalidSocket = -1
 #endif
 
-invalidateSocket ::
-      Socket
-   -> (CSocket -> IO a)
-   -> (CSocket -> IO a)
-   -> IO a
+invalidateSocket
+    :: Socket
+    -> (CSocket -> IO a)
+    -> (CSocket -> IO a)
+    -> IO a
 invalidateSocket (Socket ref _ _) errorAction normalAction = do
     oldfd <- atomicModifyIORef' ref $ \cur -> (invalidSocket, cur)
     if oldfd == invalidSocket then errorAction oldfd else normalAction oldfd
@@ -356,8 +433,8 @@ defaultProtocol = 0
 --
 -- Some of the defined patterns may be unsupported on some systems:
 -- see 'isSupportedSocketType'.
-newtype SocketType = SocketType { packSocketType :: CInt }
-        deriving (Eq, Ord)
+newtype SocketType = SocketType {packSocketType :: CInt}
+    deriving (Eq, Ord)
 
 unpackSocketType :: CInt -> SocketType
 unpackSocketType = SocketType
@@ -371,9 +448,11 @@ isSupportedSocketType :: SocketType -> Bool
 isSupportedSocketType = (/= UnsupportedSocketType)
 
 -- | Pattern for a general socket type.
-pattern GeneralSocketType    :: CInt -> SocketType
-pattern GeneralSocketType n  =  SocketType n
+pattern GeneralSocketType :: CInt -> SocketType
+pattern GeneralSocketType n = SocketType n
+
 {-# COMPLETE GeneralSocketType #-}
+
 -- The actual constructor is not exported, which keeps the internal
 -- representation private, but for all purposes other than 'coerce' the
 -- above pattern is just as good.
@@ -381,35 +460,34 @@ pattern GeneralSocketType n  =  SocketType n
 -- | Unsupported socket type, equal to any other types not supported on this
 -- system.
 pattern UnsupportedSocketType :: SocketType
-pattern UnsupportedSocketType  = SocketType (-1)
+pattern UnsupportedSocketType = SocketType (-1)
 
 -- | Used in getAddrInfo hints, for example.
-pattern NoSocketType        :: SocketType
-pattern NoSocketType         = SocketType 0
+pattern NoSocketType :: SocketType
+pattern NoSocketType = SocketType 0
 
 -- | @SOCK_STREAM@: A reliable, connected byte stream, e.g. TCP.
-pattern Stream              :: SocketType
-pattern Stream               = SocketType C_SOCK_STREAM
+pattern Stream :: SocketType
+pattern Stream = SocketType C_SOCK_STREAM
 
 -- | @SOCK_DGRAM@: Datagrams, connectionless and unreliable, e.g. UDP.
-pattern Datagram            :: SocketType
-pattern Datagram             = SocketType C_SOCK_DGRAM
+pattern Datagram :: SocketType
+pattern Datagram = SocketType C_SOCK_DGRAM
 
 -- | @SOCK_RAW@: Raw access to a network protocol.
-pattern Raw                 :: SocketType
-pattern Raw                  = SocketType C_SOCK_RAW
+pattern Raw :: SocketType
+pattern Raw = SocketType C_SOCK_RAW
 
 -- | @SOCK_RDM@: Reliably delivered messages, in no particular order.
-pattern RDM                 :: SocketType
-pattern RDM                  = SocketType C_SOCK_RDM
+pattern RDM :: SocketType
+pattern RDM = SocketType C_SOCK_RDM
 
 -- | @SOCK_SEQPACKET@: A reliable, connected stream of records.
-pattern SeqPacket           :: SocketType
-pattern SeqPacket            = SocketType C_SOCK_SEQPACKET
+pattern SeqPacket :: SocketType
+pattern SeqPacket = SocketType C_SOCK_SEQPACKET
 
 ------------------------------------------------------------------------
 -- Protocol Families.
-
 
 -- | Address families.  The @AF_xxxxx@ constants are widely used as synonyms
 -- for the corresponding @PF_xxxxx@ protocol family values, to which they are
@@ -423,10 +501,10 @@ pattern SeqPacket            = SocketType C_SOCK_SEQPACKET
 -- Some of the defined patterns may be unsupported on some systems:
 -- see 'isSupportedFamily'.
 newtype Family = Family
-    { -- | Convert 'Family' to 'CInt'.
-      packFamily :: CInt
-    } deriving (Eq, Ord)
-
+    { packFamily :: CInt
+    -- ^ Convert 'Family' to 'CInt'.
+    }
+    deriving (Eq, Ord)
 
 -- | Does one of the AF_ constants correspond to a known address family on this
 -- system.  'GeneralFamily' values, not equal to any of the named @AF_xxxxx@
@@ -435,7 +513,7 @@ newtype Family = Family
 isSupportedFamily :: Family -> Bool
 isSupportedFamily f = case f of
     UnsupportedFamily -> False
-    GeneralFamily _   -> True
+    GeneralFamily _ -> True
 
 -- | Convert 'CInt' to 'Family'.
 unpackFamily :: CInt -> Family
@@ -445,9 +523,11 @@ unpackFamily = Family
 -- | Pattern for a general protocol family (a.k.a. address family).
 --
 -- @since 3.2.0.0
-pattern GeneralFamily      :: CInt -> Family
-pattern GeneralFamily n     = Family n
+pattern GeneralFamily :: CInt -> Family
+pattern GeneralFamily n = Family n
+
 {-# COMPLETE GeneralFamily #-}
+
 -- The actual constructor is not exported, which keeps the internal
 -- representation private, but for all purposes other than 'coerce' the
 -- above pattern is just as good.
@@ -456,272 +536,272 @@ pattern GeneralFamily n     = Family n
 -- supported on the system.
 --
 -- @since 3.2.0.0
-pattern UnsupportedFamily  :: Family
-pattern UnsupportedFamily   = Family (-1)
+pattern UnsupportedFamily :: Family
+pattern UnsupportedFamily = Family (-1)
 
 -- | unspecified
-pattern AF_UNSPEC          :: Family
-pattern AF_UNSPEC           = Family C_AF_UNSPEC
+pattern AF_UNSPEC :: Family
+pattern AF_UNSPEC = Family C_AF_UNSPEC
 
 -- | UNIX-domain
-pattern AF_UNIX            :: Family
-pattern AF_UNIX             = Family C_AF_UNIX
+pattern AF_UNIX :: Family
+pattern AF_UNIX = Family C_AF_UNIX
 
 -- | Internet Protocol version 4
-pattern AF_INET            :: Family
-pattern AF_INET             = Family C_AF_INET
+pattern AF_INET :: Family
+pattern AF_INET = Family C_AF_INET
 
 -- | Internet Protocol version 6
-pattern AF_INET6           :: Family
-pattern AF_INET6            = Family C_AF_INET6
+pattern AF_INET6 :: Family
+pattern AF_INET6 = Family C_AF_INET6
 
 -- | Arpanet imp addresses
-pattern AF_IMPLINK         :: Family
-pattern AF_IMPLINK          = Family C_AF_IMPLINK
+pattern AF_IMPLINK :: Family
+pattern AF_IMPLINK = Family C_AF_IMPLINK
 
 -- | pup protocols: e.g. BSP
-pattern AF_PUP             :: Family
-pattern AF_PUP              = Family C_AF_PUP
+pattern AF_PUP :: Family
+pattern AF_PUP = Family C_AF_PUP
 
 -- | mit CHAOS protocols
-pattern AF_CHAOS           :: Family
-pattern AF_CHAOS            = Family C_AF_CHAOS
+pattern AF_CHAOS :: Family
+pattern AF_CHAOS = Family C_AF_CHAOS
 
 -- | XEROX NS protocols
-pattern AF_NS              :: Family
-pattern AF_NS               = Family C_AF_NS
+pattern AF_NS :: Family
+pattern AF_NS = Family C_AF_NS
 
 -- | nbs protocols
-pattern AF_NBS             :: Family
-pattern AF_NBS              = Family C_AF_NBS
+pattern AF_NBS :: Family
+pattern AF_NBS = Family C_AF_NBS
 
 -- | european computer manufacturers
-pattern AF_ECMA            :: Family
-pattern AF_ECMA             = Family C_AF_ECMA
+pattern AF_ECMA :: Family
+pattern AF_ECMA = Family C_AF_ECMA
 
 -- | datakit protocols
-pattern AF_DATAKIT         :: Family
-pattern AF_DATAKIT          = Family C_AF_DATAKIT
+pattern AF_DATAKIT :: Family
+pattern AF_DATAKIT = Family C_AF_DATAKIT
 
 -- | CCITT protocols, X.25 etc
-pattern AF_CCITT           :: Family
-pattern AF_CCITT            = Family C_AF_CCITT
+pattern AF_CCITT :: Family
+pattern AF_CCITT = Family C_AF_CCITT
 
 -- | IBM SNA
-pattern AF_SNA             :: Family
-pattern AF_SNA              = Family C_AF_SNA
+pattern AF_SNA :: Family
+pattern AF_SNA = Family C_AF_SNA
 
 -- | DECnet
-pattern AF_DECnet          :: Family
-pattern AF_DECnet           = Family C_AF_DECnet
+pattern AF_DECnet :: Family
+pattern AF_DECnet = Family C_AF_DECnet
 
 -- | Direct data link interface
-pattern AF_DLI             :: Family
-pattern AF_DLI              = Family C_AF_DLI
+pattern AF_DLI :: Family
+pattern AF_DLI = Family C_AF_DLI
 
 -- | LAT
-pattern AF_LAT             :: Family
-pattern AF_LAT              = Family C_AF_LAT
+pattern AF_LAT :: Family
+pattern AF_LAT = Family C_AF_LAT
 
 -- | NSC Hyperchannel
-pattern AF_HYLINK          :: Family
-pattern AF_HYLINK           = Family C_AF_HYLINK
+pattern AF_HYLINK :: Family
+pattern AF_HYLINK = Family C_AF_HYLINK
 
 -- | Apple Talk
-pattern AF_APPLETALK       :: Family
-pattern AF_APPLETALK        = Family C_AF_APPLETALK
+pattern AF_APPLETALK :: Family
+pattern AF_APPLETALK = Family C_AF_APPLETALK
 
 -- | Internal Routing Protocol (aka AF_NETLINK)
-pattern AF_ROUTE           :: Family
-pattern AF_ROUTE            = Family C_AF_ROUTE
+pattern AF_ROUTE :: Family
+pattern AF_ROUTE = Family C_AF_ROUTE
 
 -- | NetBios-style addresses
-pattern AF_NETBIOS         :: Family
-pattern AF_NETBIOS          = Family C_AF_NETBIOS
+pattern AF_NETBIOS :: Family
+pattern AF_NETBIOS = Family C_AF_NETBIOS
 
 -- | Network Interface Tap
-pattern AF_NIT             :: Family
-pattern AF_NIT              = Family C_AF_NIT
+pattern AF_NIT :: Family
+pattern AF_NIT = Family C_AF_NIT
 
 -- | IEEE 802.2, also ISO 8802
-pattern AF_802             :: Family
-pattern AF_802              = Family C_AF_802
+pattern AF_802 :: Family
+pattern AF_802 = Family C_AF_802
 
 -- | ISO protocols
-pattern AF_ISO             :: Family
-pattern AF_ISO              = Family C_AF_ISO
+pattern AF_ISO :: Family
+pattern AF_ISO = Family C_AF_ISO
 
 -- | umbrella of all families used by OSI
-pattern AF_OSI             :: Family
-pattern AF_OSI              = Family C_AF_OSI
+pattern AF_OSI :: Family
+pattern AF_OSI = Family C_AF_OSI
 
 -- | DNA Network Management
-pattern AF_NETMAN          :: Family
-pattern AF_NETMAN           = Family C_AF_NETMAN
+pattern AF_NETMAN :: Family
+pattern AF_NETMAN = Family C_AF_NETMAN
 
 -- | CCITT X.25
-pattern AF_X25             :: Family
-pattern AF_X25              = Family C_AF_X25
+pattern AF_X25 :: Family
+pattern AF_X25 = Family C_AF_X25
 
 -- | AX25
-pattern AF_AX25            :: Family
-pattern AF_AX25             = Family C_AF_AX25
+pattern AF_AX25 :: Family
+pattern AF_AX25 = Family C_AF_AX25
 
 -- | AFI
-pattern AF_OSINET          :: Family
-pattern AF_OSINET           = Family C_AF_OSINET
+pattern AF_OSINET :: Family
+pattern AF_OSINET = Family C_AF_OSINET
 
 -- | US Government OSI
-pattern AF_GOSSIP          :: Family
-pattern AF_GOSSIP           = Family C_AF_GOSSIP
+pattern AF_GOSSIP :: Family
+pattern AF_GOSSIP = Family C_AF_GOSSIP
 
 -- | Novell Internet Protocol
-pattern AF_IPX             :: Family
-pattern AF_IPX              = Family C_AF_IPX
+pattern AF_IPX :: Family
+pattern AF_IPX = Family C_AF_IPX
 
 -- | eXpress Transfer Protocol (no AF)
-pattern Pseudo_AF_XTP      :: Family
-pattern Pseudo_AF_XTP       = Family C_Pseudo_AF_XTP
+pattern Pseudo_AF_XTP :: Family
+pattern Pseudo_AF_XTP = Family C_Pseudo_AF_XTP
 
 -- | Common Trace Facility
-pattern AF_CTF             :: Family
-pattern AF_CTF              = Family C_AF_CTF
+pattern AF_CTF :: Family
+pattern AF_CTF = Family C_AF_CTF
 
 -- | Wide Area Network protocols
-pattern AF_WAN             :: Family
-pattern AF_WAN              = Family C_AF_WAN
+pattern AF_WAN :: Family
+pattern AF_WAN = Family C_AF_WAN
 
 -- | SGI Data Link for DLPI
-pattern AF_SDL             :: Family
-pattern AF_SDL              = Family C_AF_SDL
+pattern AF_SDL :: Family
+pattern AF_SDL = Family C_AF_SDL
 
 -- | Netware
-pattern AF_NETWARE         :: Family
-pattern AF_NETWARE          = Family C_AF_NETWARE
+pattern AF_NETWARE :: Family
+pattern AF_NETWARE = Family C_AF_NETWARE
 
 -- | NDD
-pattern AF_NDD             :: Family
-pattern AF_NDD              = Family C_AF_NDD
+pattern AF_NDD :: Family
+pattern AF_NDD = Family C_AF_NDD
 
 -- | Debugging use only
-pattern AF_INTF            :: Family
-pattern AF_INTF             = Family C_AF_INTF
+pattern AF_INTF :: Family
+pattern AF_INTF = Family C_AF_INTF
 
 -- | connection-oriented IP, aka ST II
-pattern AF_COIP            :: Family
-pattern AF_COIP             = Family C_AF_COIP
+pattern AF_COIP :: Family
+pattern AF_COIP = Family C_AF_COIP
 
 -- | Computer Network Technology
-pattern AF_CNT             :: Family
-pattern AF_CNT              = Family C_AF_CNT
+pattern AF_CNT :: Family
+pattern AF_CNT = Family C_AF_CNT
 
 -- | Help Identify RTIP packets
-pattern Pseudo_AF_RTIP     :: Family
-pattern Pseudo_AF_RTIP      = Family C_Pseudo_AF_RTIP
+pattern Pseudo_AF_RTIP :: Family
+pattern Pseudo_AF_RTIP = Family C_Pseudo_AF_RTIP
 
 -- | Help Identify PIP packets
-pattern Pseudo_AF_PIP      :: Family
-pattern Pseudo_AF_PIP       = Family C_Pseudo_AF_PIP
+pattern Pseudo_AF_PIP :: Family
+pattern Pseudo_AF_PIP = Family C_Pseudo_AF_PIP
 
 -- | Simple Internet Protocol
-pattern AF_SIP             :: Family
-pattern AF_SIP              = Family C_AF_SIP
+pattern AF_SIP :: Family
+pattern AF_SIP = Family C_AF_SIP
 
 -- | Integrated Services Digital Network
-pattern AF_ISDN            :: Family
-pattern AF_ISDN             = Family C_AF_ISDN
+pattern AF_ISDN :: Family
+pattern AF_ISDN = Family C_AF_ISDN
 
 -- | Internal key-management function
-pattern Pseudo_AF_KEY      :: Family
-pattern Pseudo_AF_KEY       = Family C_Pseudo_AF_KEY
+pattern Pseudo_AF_KEY :: Family
+pattern Pseudo_AF_KEY = Family C_Pseudo_AF_KEY
 
 -- | native ATM access
-pattern AF_NATM            :: Family
-pattern AF_NATM             = Family C_AF_NATM
+pattern AF_NATM :: Family
+pattern AF_NATM = Family C_AF_NATM
 
 -- | ARP (RFC 826)
-pattern AF_ARP             :: Family
-pattern AF_ARP              = Family C_AF_ARP
+pattern AF_ARP :: Family
+pattern AF_ARP = Family C_AF_ARP
 
 -- | Used by BPF to not rewrite hdrs in iface output
 pattern Pseudo_AF_HDRCMPLT :: Family
-pattern Pseudo_AF_HDRCMPLT  = Family C_Pseudo_AF_HDRCMPLT
+pattern Pseudo_AF_HDRCMPLT = Family C_Pseudo_AF_HDRCMPLT
 
 -- | ENCAP
-pattern AF_ENCAP           :: Family
-pattern AF_ENCAP            = Family C_AF_ENCAP
+pattern AF_ENCAP :: Family
+pattern AF_ENCAP = Family C_AF_ENCAP
 
 -- | Link layer interface
-pattern AF_LINK            :: Family
-pattern AF_LINK             = Family C_AF_LINK
+pattern AF_LINK :: Family
+pattern AF_LINK = Family C_AF_LINK
 
 -- | Link layer interface
-pattern AF_RAW             :: Family
-pattern AF_RAW              = Family C_AF_RAW
+pattern AF_RAW :: Family
+pattern AF_RAW = Family C_AF_RAW
 
 -- | raw interface
-pattern AF_RIF             :: Family
-pattern AF_RIF              = Family C_AF_RIF
+pattern AF_RIF :: Family
+pattern AF_RIF = Family C_AF_RIF
 
 -- | Amateur radio NetROM
-pattern AF_NETROM          :: Family
-pattern AF_NETROM           = Family C_AF_NETROM
+pattern AF_NETROM :: Family
+pattern AF_NETROM = Family C_AF_NETROM
 
 -- | multiprotocol bridge
-pattern AF_BRIDGE          :: Family
-pattern AF_BRIDGE           = Family C_AF_BRIDGE
+pattern AF_BRIDGE :: Family
+pattern AF_BRIDGE = Family C_AF_BRIDGE
 
 -- | ATM PVCs
-pattern AF_ATMPVC          :: Family
-pattern AF_ATMPVC           = Family C_AF_ATMPVC
+pattern AF_ATMPVC :: Family
+pattern AF_ATMPVC = Family C_AF_ATMPVC
 
 -- | Amateur Radio X.25 PLP
-pattern AF_ROSE            :: Family
-pattern AF_ROSE             = Family C_AF_ROSE
+pattern AF_ROSE :: Family
+pattern AF_ROSE = Family C_AF_ROSE
 
 -- | Netbeui 802.2LLC
-pattern AF_NETBEUI         :: Family
-pattern AF_NETBEUI          = Family C_AF_NETBEUI
+pattern AF_NETBEUI :: Family
+pattern AF_NETBEUI = Family C_AF_NETBEUI
 
 -- | Security callback pseudo AF
-pattern AF_SECURITY        :: Family
-pattern AF_SECURITY         = Family C_AF_SECURITY
+pattern AF_SECURITY :: Family
+pattern AF_SECURITY = Family C_AF_SECURITY
 
 -- | Packet family
-pattern AF_PACKET          :: Family
-pattern AF_PACKET           = Family C_AF_PACKET
+pattern AF_PACKET :: Family
+pattern AF_PACKET = Family C_AF_PACKET
 
 -- | Ash
-pattern AF_ASH             :: Family
-pattern AF_ASH              = Family C_AF_ASH
+pattern AF_ASH :: Family
+pattern AF_ASH = Family C_AF_ASH
 
 -- | Acorn Econet
-pattern AF_ECONET          :: Family
-pattern AF_ECONET           = Family C_AF_ECONET
+pattern AF_ECONET :: Family
+pattern AF_ECONET = Family C_AF_ECONET
 
 -- | ATM SVCs
-pattern AF_ATMSVC          :: Family
-pattern AF_ATMSVC           = Family C_AF_ATMSVC
+pattern AF_ATMSVC :: Family
+pattern AF_ATMSVC = Family C_AF_ATMSVC
 
 -- | IRDA sockets
-pattern AF_IRDA            :: Family
-pattern AF_IRDA             = Family C_AF_IRDA
+pattern AF_IRDA :: Family
+pattern AF_IRDA = Family C_AF_IRDA
 
 -- | PPPoX sockets
-pattern AF_PPPOX           :: Family
-pattern AF_PPPOX            = Family C_AF_PPPOX
+pattern AF_PPPOX :: Family
+pattern AF_PPPOX = Family C_AF_PPPOX
 
 -- | Wanpipe API sockets
-pattern AF_WANPIPE         :: Family
-pattern AF_WANPIPE          = Family C_AF_WANPIPE
+pattern AF_WANPIPE :: Family
+pattern AF_WANPIPE = Family C_AF_WANPIPE
 
 -- | bluetooth sockets
-pattern AF_BLUETOOTH       :: Family
-pattern AF_BLUETOOTH        = Family C_AF_BLUETOOTH
+pattern AF_BLUETOOTH :: Family
+pattern AF_BLUETOOTH = Family C_AF_BLUETOOTH
 
 -- | Controller Area Network
-pattern AF_CAN             :: Family
-pattern AF_CAN              = Family C_AF_CAN
+pattern AF_CAN :: Family
+pattern AF_CAN = Family C_AF_CAN
 
 ------------------------------------------------------------------------
 -- Port Numbers
@@ -742,22 +822,26 @@ pattern AF_CAN              = Family C_AF_CAN
 -- True
 -- >>> 50000 + (10000 :: PortNumber)
 -- 60000
-newtype PortNumber = PortNum Word16 deriving (Eq, Ord, Num, Enum, Bounded, Real, Integral)
+newtype PortNumber = PortNum Word16
+    deriving (Eq, Ord, Num, Enum, Bounded, Real, Integral)
 
 foreign import ccall unsafe "ntohs" ntohs :: Word16 -> Word16
 foreign import ccall unsafe "htons" htons :: Word16 -> Word16
+
 -- | Converts the from host byte order to network byte order.
 foreign import ccall unsafe "htonl" htonl :: Word32 -> Word32
+
 -- | Converts the from network byte order to host byte order.
 foreign import ccall unsafe "ntohl" ntohl :: Word32 -> Word32
+
 {-# DEPRECATED htonl "Use getAddrInfo instead" #-}
 {-# DEPRECATED ntohl "Use getAddrInfo instead" #-}
 
 instance Storable PortNumber where
-   sizeOf    ~_ = sizeOf    (0 :: Word16)
-   alignment ~_ = alignment (0 :: Word16)
-   poke p (PortNum po) = poke (castPtr p) (htons po)
-   peek p = PortNum . ntohs <$> peek (castPtr p)
+    sizeOf ~_ = sizeOf (0 :: Word16)
+    alignment ~_ = alignment (0 :: Word16)
+    poke p (PortNum po) = poke (castPtr p) (htons po)
+    peek p = PortNum . ntohs <$> peek (castPtr p)
 
 -- | Default port number.
 --
@@ -772,7 +856,8 @@ defaultPort = 0
 class SocketAddress sa where
     sizeOfSocketAddress :: sa -> Int
     peekSocketAddress :: Ptr sa -> IO sa
-    pokeSocketAddress  :: Ptr a -> sa -> IO ()
+    pokeSocketAddress :: Ptr a -> sa -> IO ()
+
     -- | Reading an address that the kernel has returned with its length.
     --   The default ignores the length.
     --
@@ -789,10 +874,10 @@ sockaddrStorageLen = 128
 withSocketAddress :: SocketAddress sa => sa -> (Ptr sa -> Int -> IO a) -> IO a
 withSocketAddress addr f = do
     let sz = sizeOfSocketAddress addr
-    if sz == 0 then
-        f nullPtr 0
-      else
-        allocaBytes sz $ \p -> pokeSocketAddress p addr >> f (castPtr p) sz
+    if sz == 0
+        then
+            f nullPtr 0
+        else allocaBytes sz $ \p -> pokeSocketAddress p addr >> f (castPtr p) sz
 
 withNewSocketAddress :: SocketAddress sa => (Ptr sa -> Int -> IO a) -> IO a
 withNewSocketAddress f = allocaBytes sockaddrStorageLen $ \ptr -> do
@@ -807,7 +892,7 @@ data NullSockAddr = NullSockAddr
 
 instance SocketAddress NullSockAddr where
     sizeOfSocketAddress _ = 0
-    peekSocketAddress _   = return NullSockAddr
+    peekSocketAddress _ = return NullSockAddr
     pokeSocketAddress _ _ = return ()
 
 ------------------------------------------------------------------------
@@ -832,6 +917,7 @@ instance SocketAddress NullSockAddr where
 
 -- | Flow information.
 type FlowInfo = Word32
+
 -- | Scope identifier.
 type ScopeID = Word32
 
@@ -840,64 +926,70 @@ type ScopeID = Word32
 --  that socket address type is supported on your system: see
 -- 'isSupportedSockAddr'.
 data SockAddr
-  = -- | An IPv4 address.
-    SockAddrInet
-        PortNumber      -- ^ port (sin_port)
-        HostAddress     -- ^ address (sin_addr)
-  | -- | An IPv6 address.
-    SockAddrInet6
-        PortNumber      -- ^ port (sin6_port)
-        FlowInfo        -- ^ flow information (sin6_flowinfo)
-        HostAddress6    -- ^ address (sin6_addr)
-        ScopeID         -- ^ scope, e.g. the interface of a link-local address (sin6_scope_id)
-  | -- | A UNIX-domain socket address, i.e. a file system path, which is
-    --   passed to the OS as it is: an absolute path starts from the root,
-    --   and a relative one from the current directory at the time of
-    --   'bind' or 'connect'.
-    --
-    --   Each 'Char' becomes one byte, so a code point of 256 or more is
-    --   cut to its low 8 bits: encode a non-ASCII path (e.g. to UTF-8)
-    --   first.  The path must be shorter than @sun_path@, which is 104
-    --   bytes on macOS and the BSDs, and 108 on Linux and Windows.
-    --
-    --   An unbound socket is @SockAddrUnix \"\"@.  On Linux, a path starting
-    --   with NUL is an abstract name, which ends at its length, not at NUL.
-    SockAddrUnix
-        String          -- ^ path (sun_path)
-  deriving (Eq, Ord)
+    = -- | An IPv4 address.
+      SockAddrInet
+        PortNumber
+        -- ^ port (sin_port)
+        HostAddress
+        -- ^ address (sin_addr)
+    | -- | An IPv6 address.
+      SockAddrInet6
+        PortNumber
+        -- ^ port (sin6_port)
+        FlowInfo
+        -- ^ flow information (sin6_flowinfo)
+        HostAddress6
+        -- ^ address (sin6_addr)
+        ScopeID
+        -- ^ scope, e.g. the interface of a link-local address (sin6_scope_id)
+    | -- | A UNIX-domain socket address, i.e. a file system path, which is
+      --   passed to the OS as it is: an absolute path starts from the root,
+      --   and a relative one from the current directory at the time of
+      --   'bind' or 'connect'.
+      --
+      --   Each 'Char' becomes one byte, so a code point of 256 or more is
+      --   cut to its low 8 bits: encode a non-ASCII path (e.g. to UTF-8)
+      --   first.  The path must be shorter than @sun_path@, which is 104
+      --   bytes on macOS and the BSDs, and 108 on Linux and Windows.
+      --
+      --   An unbound socket is @SockAddrUnix \"\"@.  On Linux, a path starting
+      --   with NUL is an abstract name, which ends at its length, not at NUL.
+      SockAddrUnix
+        String
+        -- ^ path (sun_path)
+    deriving (Eq, Ord)
 
 instance NFData SockAddr where
-  rnf (SockAddrInet _ _) = ()
-  rnf (SockAddrInet6 _ _ _ _) = ()
-  rnf (SockAddrUnix str) = rnf str
+    rnf (SockAddrInet _ _) = ()
+    rnf (SockAddrInet6 _ _ _ _) = ()
+    rnf (SockAddrUnix str) = rnf str
 
 -- |
 --
 -- >>> SockAddrInet6 80 0 (0,0,0xffff,0x01020304) 0
 -- [::ffff:1.2.3.4]:80
 instance Show SockAddr where
-  showsPrec _ (SockAddrUnix str) = showString str
-  showsPrec _ (SockAddrInet port ha)
-   = showHostAddress ha
-   . showString ":"
-   . shows port
-  showsPrec _ (SockAddrInet6 port _ ha6 _)
-   = showChar '['
-   . showHostAddress6 ha6
-   . showString "]:"
-   . shows port
-
+    showsPrec _ (SockAddrUnix str) = showString str
+    showsPrec _ (SockAddrInet port ha) =
+        showHostAddress ha
+            . showString ":"
+            . shows port
+    showsPrec _ (SockAddrInet6 port _ ha6 _) =
+        showChar '['
+            . showHostAddress6 ha6
+            . showString "]:"
+            . shows port
 
 -- Taken from on the implementation of showIPv4 in Data.IP.Addr
 showHostAddress :: HostAddress -> ShowS
 showHostAddress ip =
-  let (u3, u2, u1, u0) = hostAddressToTuple ip in
-  foldr1 (.) . intersperse (showChar '.') $ map showInt [u3, u2, u1, u0]
+    let (u3, u2, u1, u0) = hostAddressToTuple ip
+     in foldr1 (.) . intersperse (showChar '.') $ map showInt [u3, u2, u1, u0]
 
 showHostAddress' :: HostAddress -> ShowS
 showHostAddress' ip =
-  let (u3, u2, u1, u0) = hostAddressToTuple' ip in
-  foldr1 (.) . intersperse (showChar '.') $ map showInt [u3, u2, u1, u0]
+    let (u3, u2, u1, u0) = hostAddressToTuple' ip
+     in foldr1 (.) . intersperse (showChar '.') $ map showInt [u3, u2, u1, u0]
 
 -- Taken from showIPv6 in Data.IP.Addr.
 
@@ -910,7 +1002,7 @@ showHostAddress6 :: HostAddress6 -> ShowS
 showHostAddress6 ha6@(a1, a2, a3, a4)
     -- IPv4-Mapped IPv6 Address
     | a1 == 0 && a2 == 0 && a3 == 0xffff =
-      showString "::ffff:" . showHostAddress' a4
+        showString "::ffff:" . showHostAddress' a4
     -- IPv4-Compatible IPv6 Address (exclude IPRange ::/112)
     | a1 == 0 && a2 == 0 && a3 == 0 && a4 >= 0x10000 =
         showString "::" . showHostAddress' a4
@@ -921,28 +1013,28 @@ showHostAddress6 ha6@(a1, a2, a3, a4)
         showFields fields
   where
     fields =
-        let (u7, u6, u5, u4, u3, u2, u1, u0) = hostAddress6ToTuple ha6 in
-        [u7, u6, u5, u4, u3, u2, u1, u0]
+        let (u7, u6, u5, u4, u3, u2, u1, u0) = hostAddress6ToTuple ha6
+         in [u7, u6, u5, u4, u3, u2, u1, u0]
     showFields = foldr (.) id . intersperse (showChar ':') . map showHex
-    prefix = take begin fields  -- fields before "::"
-    suffix = drop end fields    -- fields after "::"
-    begin = end + diff          -- the longest run of zeros
-    (diff, end) = minimum $
-        scanl (\c i -> if i == 0 then c - 1 else 0) 0 fields `zip` [0..]
+    prefix = take begin fields -- fields before "::"
+    suffix = drop end fields -- fields after "::"
+    begin = end + diff -- the longest run of zeros
+    (diff, end) =
+        minimum $
+            scanl (\c i -> if i == 0 then c - 1 else 0) 0 fields `zip` [0 ..]
 
 -- | Is the socket address type supported on this system?
 isSupportedSockAddr :: SockAddr -> Bool
 isSupportedSockAddr addr = case addr of
-  SockAddrInet{}  -> True
-  SockAddrInet6{} -> True
-  SockAddrUnix{}  -> True
+    SockAddrInet{} -> True
+    SockAddrInet6{} -> True
+    SockAddrUnix{} -> True
 
 instance SocketAddress SockAddr where
     sizeOfSocketAddress = sizeOfSockAddr
-    peekSocketAddress   = peekSockAddr
-    pokeSocketAddress   = pokeSockAddr
+    peekSocketAddress = peekSockAddr
+    pokeSocketAddress = pokeSockAddr
     peekSocketAddressLen = peekSockAddrLen
-
 
 -- | Computes the storage requirements (in bytes) of the given
 -- 'SockAddr'.  This function differs from 'Foreign.Storable.sizeOf'
@@ -967,12 +1059,13 @@ sizeOfSockAddr (SockAddrUnix path) =
 # else
 sizeOfSockAddr SockAddrUnix{}  = size_sockaddr_un
 # endif
-sizeOfSockAddr SockAddrInet{}  = size_sockaddr_in
+sizeOfSockAddr SockAddrInet{} = size_sockaddr_in
 sizeOfSockAddr SockAddrInet6{} = size_sockaddr_in6
 
 -- The combination of "-XString" and inlining results in a bug where
 -- "sz" is always 0.
 {-# NOINLINE withSockAddr #-}
+
 -- | Use a 'SockAddr' with a function requiring a pointer to a
 -- 'SockAddr' and the length of that 'SockAddr'.
 withSockAddr :: SockAddr -> (Ptr SockAddr -> Int -> IO a) -> IO a
@@ -997,9 +1090,14 @@ pokeSockAddr :: Ptr a -> SockAddr -> IO ()
 pokeSockAddr p sa@(SockAddrUnix path) = do
     let pathC = map castCharToCChar path
         len = length pathC
-    when (len >= unixPathMax) $ error
-      $ "pokeSockAddr: path is too long in SockAddrUnix " <> show path
-      <> ", length " <> show len <> ", unixPathMax " <> show unixPathMax
+    when (len >= unixPathMax) $
+        error $
+            "pokeSockAddr: path is too long in SockAddrUnix "
+                <> show path
+                <> ", length "
+                <> show len
+                <> ", unixPathMax "
+                <> show unixPathMax
     zeroMemory p $ fromIntegral $ sizeOfSockAddr sa
     pokeSunLen p
     pokeByteOff p off_sockaddr_un_family (C_AF_UNIX :: CSaFamily)
@@ -1036,38 +1134,43 @@ pokeSin6Len _ = return ()
 -- | Read a 'SockAddr' from the given memory location.
 peekSockAddr :: Ptr SockAddr -> IO SockAddr
 peekSockAddr p = do
-  family <- peekByteOff p off_sockaddr_sa_family
-  case family :: CSaFamily of
-    C_AF_UNIX -> do
-        str <- peekCAString (p `plusPtr` off_sockaddr_un_path)
-        return (SockAddrUnix str)
-    C_AF_INET -> do
-        addr <- peekByteOff p off_sockaddr_in_addr
-        port <- peekByteOff p off_sockaddr_in_port
-        return (SockAddrInet port addr)
-    C_AF_INET6 -> do
-        port <- peekByteOff p off_sockaddr_in6_port
-        flow <- peekByteOff p off_sockaddr_in6_flowinfo
-        In6Addr addr <- peekByteOff p off_sockaddr_in6_addr
-        scope <- peekByteOff p off_sockaddr_in6_scope_id
-        return (SockAddrInet6 port flow addr scope)
-    _ -> ioError $ userError $
-      "Network.Socket.Types.peekSockAddr: address family '" ++
-      show family ++ "' not supported."
+    family <- peekByteOff p off_sockaddr_sa_family
+    case family :: CSaFamily of
+        C_AF_UNIX -> do
+            str <- peekCAString (p `plusPtr` off_sockaddr_un_path)
+            return (SockAddrUnix str)
+        C_AF_INET -> do
+            addr <- peekByteOff p off_sockaddr_in_addr
+            port <- peekByteOff p off_sockaddr_in_port
+            return (SockAddrInet port addr)
+        C_AF_INET6 -> do
+            port <- peekByteOff p off_sockaddr_in6_port
+            flow <- peekByteOff p off_sockaddr_in6_flowinfo
+            In6Addr addr <- peekByteOff p off_sockaddr_in6_addr
+            scope <- peekByteOff p off_sockaddr_in6_scope_id
+            return (SockAddrInet6 port flow addr scope)
+        _ ->
+            ioError $
+                userError $
+                    "Network.Socket.Types.peekSockAddr: address family '"
+                        ++ show family
+                        ++ "' not supported."
 
 -- | Read a 'SockAddr' that the kernel has returned with its length.
 -- A Unix address with no room for a path, as Linux returns for an
 -- unbound socket, is @SockAddrUnix \"\"@.
 peekSockAddrLen :: Ptr SockAddr -> Int -> IO SockAddr
 peekSockAddrLen p len
-  | len < familyEnd = return (SockAddrUnix "")
-  | otherwise = do
-      family <- peekByteOff p off_sockaddr_sa_family
-      case family :: CSaFamily of
-        C_AF_UNIX -> SockAddrUnix <$> peekSunPath
-            (p `plusPtr` off_sockaddr_un_path)
-            (min unixPathMax (len - off_sockaddr_un_path))
-        _ -> peekSockAddr p
+    | len < familyEnd = return (SockAddrUnix "")
+    | otherwise = do
+        family <- peekByteOff p off_sockaddr_sa_family
+        case family :: CSaFamily of
+            C_AF_UNIX ->
+                SockAddrUnix
+                    <$> peekSunPath
+                        (p `plusPtr` off_sockaddr_un_path)
+                        (min unixPathMax (len - off_sockaddr_un_path))
+            _ -> peekSockAddr p
   where
     familyEnd = off_sockaddr_sa_family + sizeOf (0 :: CSaFamily)
 
@@ -1103,24 +1206,24 @@ type HostAddress = Word32
 -- | Converts 'HostAddress' to representation-independent IPv4 quadruple.
 -- For example for @127.0.0.1@ the function will return @(0x7f, 0, 0, 1)@
 -- regardless of host endianness.
---
+
 {- -- prop> tow == hostAddressToTuple (tupleToHostAddress tow) -}
 hostAddressToTuple :: HostAddress -> (Word8, Word8, Word8, Word8)
 hostAddressToTuple ha' =
     let ha = htonl ha'
         byte i = fromIntegral (ha `shiftR` i) :: Word8
-    in (byte 24, byte 16, byte 8, byte 0)
+     in (byte 24, byte 16, byte 8, byte 0)
 
 hostAddressToTuple' :: HostAddress -> (Word8, Word8, Word8, Word8)
 hostAddressToTuple' ha =
     let byte i = fromIntegral (ha `shiftR` i) :: Word8
-    in (byte 24, byte 16, byte 8, byte 0)
+     in (byte 24, byte 16, byte 8, byte 0)
 
 -- | Converts IPv4 quadruple to 'HostAddress'.
 tupleToHostAddress :: (Word8, Word8, Word8, Word8) -> HostAddress
 tupleToHostAddress (b3, b2, b1, b0) =
     let x `sl` i = fromIntegral x `shiftL` i :: Word32
-    in ntohl $ (b3 `sl` 24) .|. (b2 `sl` 16) .|. (b1 `sl` 8) .|. (b0 `sl` 0)
+     in ntohl $ (b3 `sl` 24) .|. (b2 `sl` 16) .|. (b1 `sl` 8) .|. (b0 `sl` 0)
 
 -- | Independent of endianness. For example @::1@ is stored as @(0, 0, 0, 1)@.
 --
@@ -1129,23 +1232,41 @@ tupleToHostAddress (b3, b2, b1, b0) =
 type HostAddress6 = (Word32, Word32, Word32, Word32)
 
 -- | Converts 'HostAddress6' to representation-independent IPv6 octuple.
---
+
 {- -- prop> (w1,w2,w3,w4,w5,w6,w7,w8) == hostAddress6ToTuple (tupleToHostAddress6 (w1,w2,w3,w4,w5,w6,w7,w8)) -}
-hostAddress6ToTuple :: HostAddress6 -> (Word16, Word16, Word16, Word16,
-                                        Word16, Word16, Word16, Word16)
+hostAddress6ToTuple
+    :: HostAddress6
+    -> ( Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       )
 hostAddress6ToTuple (w3, w2, w1, w0) =
     let high, low :: Word32 -> Word16
         high w = fromIntegral (w `shiftR` 16)
         low w = fromIntegral w
-    in (high w3, low w3, high w2, low w2, high w1, low w1, high w0, low w0)
+     in (high w3, low w3, high w2, low w2, high w1, low w1, high w0, low w0)
 
 -- | Converts IPv6 octuple to 'HostAddress6'.
-tupleToHostAddress6 :: (Word16, Word16, Word16, Word16,
-                        Word16, Word16, Word16, Word16) -> HostAddress6
+tupleToHostAddress6
+    :: ( Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       , Word16
+       )
+    -> HostAddress6
 tupleToHostAddress6 (w7, w6, w5, w4, w3, w2, w1, w0) =
     let add :: Word16 -> Word16 -> Word32
         high `add` low = (fromIntegral high `shiftL` 16) .|. (fromIntegral low)
-    in (w7 `add` w6, w5 `add` w4, w3 `add` w2, w1 `add` w0)
+     in (w7 `add` w6, w5 `add` w4, w3 `add` w2, w1 `add` w0)
 
 -- The peek32 and poke32 functions work around the fact that the RFCs
 -- don't require 32-bit-wide address fields to be present.  We can
@@ -1172,14 +1293,14 @@ poke32 p i0 a = do
         x `sr` i = fromIntegral (x `shiftR` i) :: Word8
     pokeByte 0 (a `sr` 24)
     pokeByte 1 (a `sr` 16)
-    pokeByte 2 (a `sr`  8)
-    pokeByte 3 (a `sr`  0)
+    pokeByte 2 (a `sr` 8)
+    pokeByte 3 (a `sr` 0)
 
 -- | Private newtype proxy for the Storable instance. To avoid orphan instances.
 newtype In6Addr = In6Addr HostAddress6
 
 instance Storable In6Addr where
-    sizeOf    ~_ = size_in6_addr
+    sizeOf ~_ = size_in6_addr
     alignment ~_ = align_in6_addr
 
     peek p = do
@@ -1306,11 +1427,11 @@ instance Read Family where
 
 -- Print "n" instead of "PortNum n".
 instance Show PortNumber where
-  showsPrec p (PortNum pn) = showsPrec p pn
+    showsPrec p (PortNum pn) = showsPrec p pn
 
 -- Read "n" instead of "PortNum n".
 instance Read PortNumber where
-  readPrec = safeInt
+    readPrec = safeInt
 
 ------------------------------------------------------------------------
 -- Helper functions
@@ -1321,7 +1442,6 @@ foreign import ccall unsafe "string.h" memset :: Ptr a -> CInt -> CSize -> IO ()
 zeroMemory :: Ptr a -> CSize -> IO ()
 zeroMemory dest nbytes = memset dest 0 (fromIntegral nbytes)
 
-
 ------------------------------------------------------------------------
 -- Multicast Group
 
@@ -1330,12 +1450,13 @@ zeroMemory dest nbytes = memset dest 0 (fromIntegral nbytes)
 --
 --   @since 3.2.10.0
 data MulticastGroup = MulticastGroup
-    { -- | The address of the group.
-      groupAddress :: HostAddress
-      -- | The address of the local interface to use; 'Nothing' lets the
-      --   OS choose one.
+    { groupAddress :: HostAddress
+    -- ^ The address of the group.
     , localAddress :: Maybe HostAddress
-    } deriving (Show, Eq)
+    -- ^ The address of the local interface to use; 'Nothing' lets the
+    --   OS choose one.
+    }
+    deriving (Show, Eq)
 
 instance Storable MulticastGroup where
     sizeOf ~_ = size_ip_mreq
@@ -1348,6 +1469,10 @@ instance Storable MulticastGroup where
             loc -> Just loc
     poke p (MulticastGroup g l) = do
         pokeByteOff p off_ip_mreq_multiaddr g
-        pokeByteOff p off_ip_mreq_interface (case l of
-            Nothing -> 0
-            Just loc -> loc)
+        pokeByteOff
+            p
+            off_ip_mreq_interface
+            ( case l of
+                Nothing -> 0
+                Just loc -> loc
+            )

@@ -9,16 +9,17 @@
 -- issue the call itself and hand it to @withOverlapped@.
 module Network.Socket.Win32.Load (
     -- * Generic loader
-    Loaded(..)
-  , loadExtensionFunction
+    Loaded (..),
+    loadExtensionFunction,
+
     -- * WSASendMsg and WSARecvMsg
-  , WSASendMsgFn
-  , WSARecvMsgFn
-  , getWSASendMsg
-  , getWSARecvMsg
-  , mkSendMsgUnsafe
-  , mkRecvMsgUnsafe
-  ) where
+    WSASendMsgFn,
+    WSARecvMsgFn,
+    getWSASendMsg,
+    getWSARecvMsg,
+    mkSendMsgUnsafe,
+    mkRecvMsgUnsafe,
+) where
 
 import Control.Concurrent.STM
 import Control.Exception (onException)
@@ -28,7 +29,7 @@ import Network.Socket.Imports
 import Network.Socket.Internal (throwSocketError)
 import Network.Socket.Types (CSocket)
 
-type DWORD   = Word32
+type DWORD = Word32
 type LPDWORD = Ptr DWORD
 
 -- | Cache state of a lazily loaded extension function.
@@ -51,10 +52,10 @@ loadExtensionFunction var load fname s = do
     mfp <- atomically $ do
         st <- readTVar var
         case st of
-            Unloaded  -> do
+            Unloaded -> do
                 writeTVar var Loading
                 return Nothing
-            Loading   -> retry
+            Loading -> retry
             Loaded fp -> return $ Just fp
     case mfp of
         Just fp -> return fp
@@ -63,26 +64,28 @@ loadExtensionFunction var load fname s = do
     load' = do
         fp <- load s
         when (fp == nullFunPtr) $
-            throwSocketError $ "Network.Socket: cannot load " ++ fname
+            throwSocketError $
+                "Network.Socket: cannot load " ++ fname
         atomically $ writeTVar var $ Loaded fp
         return fp
 
 -- The message header is kept as @Ptr ()@ so that one cache serves every
 -- socket address type; callers cast it.
-type WSASendMsgFn = CSocket -> Ptr () -> DWORD -> LPDWORD -> Ptr () -> Ptr () -> IO CInt
+type WSASendMsgFn =
+    CSocket -> Ptr () -> DWORD -> LPDWORD -> Ptr () -> Ptr () -> IO CInt
 type WSARecvMsgFn = CSocket -> Ptr () -> LPDWORD -> Ptr () -> Ptr () -> IO CInt
 
 foreign import ccall unsafe "loadWSASendMsg"
-  c_loadWSASendMsg :: CSocket -> IO (FunPtr WSASendMsgFn)
+    c_loadWSASendMsg :: CSocket -> IO (FunPtr WSASendMsgFn)
 foreign import ccall unsafe "loadWSARecvMsg"
-  c_loadWSARecvMsg :: CSocket -> IO (FunPtr WSARecvMsgFn)
-
+    c_loadWSARecvMsg :: CSocket -> IO (FunPtr WSARecvMsgFn)
 
 -- | The calls return at once: overlapped, or on a non-blocking socket.
 foreign import ccall unsafe "dynamic"
-  mkSendMsgUnsafe :: FunPtr WSASendMsgFn -> WSASendMsgFn
+    mkSendMsgUnsafe :: FunPtr WSASendMsgFn -> WSASendMsgFn
+
 foreign import ccall unsafe "dynamic"
-  mkRecvMsgUnsafe :: FunPtr WSARecvMsgFn -> WSARecvMsgFn
+    mkRecvMsgUnsafe :: FunPtr WSARecvMsgFn -> WSARecvMsgFn
 
 sendMsgCache :: TVar (Loaded (FunPtr WSASendMsgFn))
 sendMsgCache = unsafePerformIO $ newTVarIO Unloaded

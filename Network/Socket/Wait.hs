@@ -49,9 +49,9 @@ import Network.Socket.Buffer
 #if defined(mingw32_HOST_OS)
 import Network.Socket.Cbits
 #endif
-import Network.Socket.STM
 import Network.Socket.Flag
 import Network.Socket.Imports
+import Network.Socket.STM
 import Network.Socket.Syscall
 import Network.Socket.Types
 #if !defined(mingw32_HOST_OS)
@@ -140,10 +140,11 @@ acceptWith s giveUp = loop
   where
     -- Another waiter may take the connection first: then wait again,
     -- still under the give-up, rather than block in accept.
-    loop = withReadable s giveUp (acceptNoWait s) >>= \case
-        Left a -> return $ Left a
-        Right (Just r) -> return $ Right r
-        Right Nothing -> loop
+    loop =
+        withReadable s giveUp (acceptNoWait s) >>= \case
+            Left a -> return $ Left a
+            Right (Just r) -> return $ Right r
+            Right Nothing -> loop
 
 -- | 'recvBuf' which the caller can give up on.
 --

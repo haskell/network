@@ -2,31 +2,33 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-module Network.Test.Common
-  ( -- * Client server configuration
-    ClientServer(..)
-  , setClientAction
-  , setServerAction
-  , tcp
-  , unix
-  , unixWithUnlink
-  , udp
-  , withPort
-  -- * Run a ClientServer configuration
-  , test
-  , tcpTest
-  , tcpTest6
-  , udpTest
-  , udpTest6
-  -- * Common constants
-  , serverAddr
-  , serverAddr6
-  , testMsg
-  , lazyTestMsg
-  ) where
+module Network.Test.Common (
+    -- * Client server configuration
+    ClientServer (..),
+    setClientAction,
+    setServerAction,
+    tcp,
+    unix,
+    unixWithUnlink,
+    udp,
+    withPort,
+
+    -- * Run a ClientServer configuration
+    test,
+    tcpTest,
+    tcpTest6,
+    udpTest,
+    udpTest6,
+
+    -- * Common constants
+    serverAddr,
+    serverAddr6,
+    testMsg,
+    lazyTestMsg,
+) where
 
 import Control.Concurrent (ThreadId, forkIO, myThreadId)
-import Control.Concurrent.MVar (MVar, newEmptyMVar, putMVar, takeMVar, readMVar)
+import Control.Concurrent.MVar (MVar, newEmptyMVar, putMVar, readMVar, takeMVar)
 import qualified Control.Exception as E
 import Control.Monad
 import Data.ByteString (ByteString)
@@ -56,7 +58,8 @@ lazyTestMsg = L.fromStrict "This is a test message."
 -- get passed a connected 'Socket', used for communicating between
 -- client and server.  'unixTest' makes sure that the 'Socket' is
 -- closed after the actions have run.
-unixWithUnlink :: String -> ((Socket, SockAddr) -> IO b) -> (ClientServer Socket b)
+unixWithUnlink
+    :: String -> ((Socket, SockAddr) -> IO b) -> (ClientServer Socket b)
 unixWithUnlink address = unix address unlink
   where
     unlink file = do
@@ -64,24 +67,28 @@ unixWithUnlink address = unix address unlink
         when exist $ removeFile file
 
 unix
-    :: String -- ^ address
-    -> (String -> IO ()) -- ^ clean up action
-    -> ((Socket, SockAddr) -> IO b) -- ^ server action
+    :: String
+    -- ^ address
+    -> (String -> IO ())
+    -- ^ clean up action
+    -> ((Socket, SockAddr) -> IO b)
+    -- ^ server action
     -> (ClientServer Socket b)
-unix address cleanupAct serverAct = defaultClientServer
-    { clientSetup = do
-        sock <- socket AF_UNIX Stream defaultProtocol
-        connect sock (SockAddrUnix address)
-        return sock
-    , serverSetup = do
-        sock <- socket AF_UNIX Stream defaultProtocol
-        cleanupAct address -- just in case
-        bind sock (SockAddrUnix address)
-        listen sock 1
-        return sock
-    , serverAction = \sock ->
-        E.bracket (accept sock) (killClientSock . fst) serverAct
-    }
+unix address cleanupAct serverAct =
+    defaultClientServer
+        { clientSetup = do
+            sock <- socket AF_UNIX Stream defaultProtocol
+            connect sock (SockAddrUnix address)
+            return sock
+        , serverSetup = do
+            sock <- socket AF_UNIX Stream defaultProtocol
+            cleanupAct address -- just in case
+            bind sock (SockAddrUnix address)
+            listen sock 1
+            return sock
+        , serverAction = \sock ->
+            E.bracket (accept sock) (killClientSock . fst) serverAct
+        }
   where
     killClientSock sock = do
         shutdown sock ShutdownBoth
@@ -100,33 +107,34 @@ tcpTest6 :: (Socket -> IO a) -> (Socket -> IO b) -> IO ()
 tcpTest6 client server = withPort $ test . setClientAction client . tcp serverAddr6 server
 
 tcp :: HostName -> (Socket -> IO b) -> MVar PortNumber -> ClientServer Socket ()
-tcp serverAddress serverAct portVar = defaultClientServer
-    { clientSetup = do
-        serverPort <- readMVar portVar
-        addr <- resolveClient Stream serverAddress serverPort
-        sock <- socketWithAddrInfo addr
-        fdFlagsShouldBe sock True False
-        connect sock $ addrAddress addr
-        return sock
-    , serverSetup = do
-        addr <- resolveServer Stream serverAddress
-        sock <- socketWithAddrInfo addr
-        fdFlagsShouldBe sock True False
-        withFdSocket sock $ \fd -> do
-          setSocketOption sock ReuseAddr 1
-          setCloseOnExecIfNeeded fd
-        fdFlagsShouldBe sock True True
-        bind sock $ addrAddress addr
-        listen sock 1
-        serverPort <- socketPort sock
-        putMVar portVar serverPort
-        return sock
-    , serverAction = \sock -> do
-        (clientSock, _) <- accept sock
-        fdFlagsShouldBe sock True True
-        _ <- serverAct clientSock
-        close clientSock
-    }
+tcp serverAddress serverAct portVar =
+    defaultClientServer
+        { clientSetup = do
+            serverPort <- readMVar portVar
+            addr <- resolveClient Stream serverAddress serverPort
+            sock <- socketWithAddrInfo addr
+            fdFlagsShouldBe sock True False
+            connect sock $ addrAddress addr
+            return sock
+        , serverSetup = do
+            addr <- resolveServer Stream serverAddress
+            sock <- socketWithAddrInfo addr
+            fdFlagsShouldBe sock True False
+            withFdSocket sock $ \fd -> do
+                setSocketOption sock ReuseAddr 1
+                setCloseOnExecIfNeeded fd
+            fdFlagsShouldBe sock True True
+            bind sock $ addrAddress addr
+            listen sock 1
+            serverPort <- socketPort sock
+            putMVar portVar serverPort
+            return sock
+        , serverAction = \sock -> do
+            (clientSock, _) <- accept sock
+            fdFlagsShouldBe sock True True
+            _ <- serverAct clientSock
+            close clientSock
+        }
 
 -- | Check O_NONBLOCK and FD_CLOEXEC of the socket, which only POSIX has.
 fdFlagsShouldBe :: Socket -> Bool -> Bool -> IO ()
@@ -153,23 +161,24 @@ udp
     -> (Socket -> SockAddr -> IO a)
     -> MVar PortNumber
     -> ClientServer a Socket
-udp serverAddress clientAct portVar = defaultClientServer
-    { clientSetup = do
-        addr <- resolveClient Datagram serverAddress 8000 -- dummy port
-        socketWithAddrInfo addr
-    , clientAction = \sock -> do
-        serverPort <- readMVar portVar
-        addr <- resolveClient Datagram serverAddress serverPort
-        clientAct sock $ addrAddress addr
-    , serverSetup = do
-        addr <- resolveServer Datagram serverAddress
-        sock <- socketWithAddrInfo addr
-        setSocketOption sock ReuseAddr 1
-        bind sock $ addrAddress addr
-        serverPort <- socketPort sock
-        putMVar portVar serverPort
-        return sock
-    }
+udp serverAddress clientAct portVar =
+    defaultClientServer
+        { clientSetup = do
+            addr <- resolveClient Datagram serverAddress 8000 -- dummy port
+            socketWithAddrInfo addr
+        , clientAction = \sock -> do
+            serverPort <- readMVar portVar
+            addr <- resolveClient Datagram serverAddress serverPort
+            clientAct sock $ addrAddress addr
+        , serverSetup = do
+            addr <- resolveServer Datagram serverAddress
+            sock <- socketWithAddrInfo addr
+            setSocketOption sock ReuseAddr 1
+            bind sock $ addrAddress addr
+            serverPort <- socketPort sock
+            putMVar portVar serverPort
+            return sock
+        }
 
 data ClientServer a b
     = ClientServer
@@ -183,22 +192,23 @@ setClientAction
     :: (Socket -> IO b)
     -> ClientServer a c
     -> ClientServer b c
-setClientAction f c = c { clientAction = f }
+setClientAction f c = c{clientAction = f}
 
 setServerAction
     :: (Socket -> IO c)
     -> ClientServer a b
     -> ClientServer a c
-setServerAction f c = c { serverAction = f }
+setServerAction f c = c{serverAction = f}
 
 defaultClientServer :: ClientServer Socket Socket
-defaultClientServer = ClientServer
-    { clientSetup =
-        E.throwIO $ userError "no client setup defined"
-    , clientAction = return
-    , serverSetup = E.throwIO $ userError "no server setup defined"
-    , serverAction = return
-    }
+defaultClientServer =
+    ClientServer
+        { clientSetup =
+            E.throwIO $ userError "no client setup defined"
+        , clientAction = return
+        , serverSetup = E.throwIO $ userError "no server setup defined"
+        , serverAction = return
+        }
 
 -- | Run a client/server pair and synchronize them so that the server
 -- is started before the client and the specified server action is
@@ -212,11 +222,11 @@ test conf = do
   where
     server tid barrier =
         bracketWithReraise tid (serverSetup conf) close $ \sock -> do
-        serverReady
-        Just _ <- timeout 1000000 $ (serverAction conf) sock
-        putMVar barrier ()
+            serverReady
+            Just _ <- timeout 1000000 $ (serverAction conf) sock
+            putMVar barrier ()
       where
-        -- | Signal to the client that it can proceed.
+        -- \| Signal to the client that it can proceed.
         serverReady = putMVar barrier ()
     client tid barrier = do
         takeMVar barrier
@@ -233,25 +243,27 @@ withPort f = f =<< newEmptyMVar
 bracketWithReraise :: ThreadId -> IO a -> (a -> IO b) -> (a -> IO ()) -> IO ()
 bracketWithReraise tid setup teardown thing =
     E.bracket setup teardown thing
-    `E.catch` \ (e :: E.SomeException) -> E.throwTo tid e
+        `E.catch` \(e :: E.SomeException) -> E.throwTo tid e
 
 resolveClient :: SocketType -> HostName -> PortNumber -> IO AddrInfo
 resolveClient socketType host port =
     NE.head <$> getAddrInfo (Just hints) (Just host) (Just $ show port)
   where
-    hints = defaultHints {
-        addrSocketType = socketType
-      , addrFlags = [AI_NUMERICHOST]
-      }
+    hints =
+        defaultHints
+            { addrSocketType = socketType
+            , addrFlags = [AI_NUMERICHOST]
+            }
 
 resolveServer :: SocketType -> HostName -> IO AddrInfo
 resolveServer socketType host =
     NE.head <$> getAddrInfo (Just hints) (Just host) Nothing
   where
-    hints = defaultHints {
-        addrSocketType = socketType
-      , addrFlags = [AI_PASSIVE]
-      }
+    hints =
+        defaultHints
+            { addrSocketType = socketType
+            , addrFlags = [AI_PASSIVE]
+            }
 
 socketWithAddrInfo :: AddrInfo -> IO Socket
 socketWithAddrInfo addr = socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)

@@ -3,29 +3,29 @@
 
 module Network.SocketSpec (main, spec) where
 
-import Control.Concurrent (threadDelay, forkIO, yield)
+import Control.Concurrent (forkIO, threadDelay, yield)
 import Control.Concurrent.MVar (newEmptyMVar, putMVar, readMVar, takeMVar)
+import Control.Concurrent.STM
 import Control.Exception (bracket)
 import qualified Control.Exception as E
-import Control.Concurrent.STM
 import Control.Monad
 import Data.ByteString (ByteString)
 import qualified Data.ByteString as BS
 import qualified Data.ByteString.Unsafe as BU
-import Foreign.Marshal.Alloc (allocaBytes)
-import Foreign.Ptr (castPtr)
 import Data.List (nub)
 import Data.Maybe (fromJust)
 import Foreign.C.Types (CInt)
+import Foreign.Marshal.Alloc (allocaBytes)
+import Foreign.Ptr (castPtr)
 #if defined(mingw32_HOST_OS)
 import Foreign.Ptr (nullPtr)
 import Foreign.Storable (sizeOf)
 #endif
+import GHC.Clock (getMonotonicTime)
+import GHC.IO.Exception (IOErrorType (NoSuchThing, ResourceVanished))
 import Network.Socket
 import Network.Socket.ByteString
 import Network.Test.Common
-import GHC.Clock (getMonotonicTime)
-import GHC.IO.Exception (IOErrorType (NoSuchThing, ResourceVanished))
 import System.IO.Error (ioeGetErrorString, ioeGetErrorType, tryIOError)
 import System.IO.Temp (withSystemTempDirectory)
 import System.Mem (performGC)
@@ -122,12 +122,12 @@ icmpSilence = expectationFailure "no ICMP unreachable"
 datagramPair :: (Socket -> Socket -> IO a) -> IO a
 datagramPair body =
     bracket (socket AF_INET Datagram defaultProtocol) close $ \r ->
-    bracket (socket AF_INET Datagram defaultProtocol) close $ \w -> do
-        bind r $ SockAddrInet 0 localhost
-        bind w $ SockAddrInet 0 localhost
-        getSocketName w >>= connect r
-        getSocketName r >>= connect w
-        body r w
+        bracket (socket AF_INET Datagram defaultProtocol) close $ \w -> do
+            bind r $ SockAddrInet 0 localhost
+            bind w $ SockAddrInet 0 localhost
+            getSocketName w >>= connect r
+            getSocketName r >>= connect w
+            body r w
   where
     localhost = tupleToHostAddress (127, 0, 0, 1)
 
@@ -151,38 +151,40 @@ timed act = do
 spec :: Spec
 spec = do
     describe "connect" $ do
-        let
-          hints = defaultHints { addrSocketType = Stream }
-          connect' serverPort = do
-              addr:_ <- getAddrInfo (Just hints) (Just serverAddr) (Just $ show serverPort)
-              sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
-              connect sock (addrAddress addr)
-              return sock
+        let hints = defaultHints{addrSocketType = Stream}
+            connect' serverPort = do
+                addr : _ <- getAddrInfo (Just hints) (Just serverAddr) (Just $ show serverPort)
+                sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
+                connect sock (addrAddress addr)
+                return sock
 
         it "fails to connect and throws an IOException" $ do
             connect' (8003 :: Int) `shouldThrow` anyIOException
 
         it "successfully connects to a socket with no exception" $ do
-            withPort $ \portVar -> test (tcp serverAddr return portVar)
-                { clientSetup = readMVar portVar >>= connect'
-                }
+            withPort $ \portVar ->
+                test
+                    (tcp serverAddr return portVar)
+                        { clientSetup = readMVar portVar >>= connect'
+                        }
 
     describe "connectWith" $ do
-        let
-          hints = defaultHints { addrSocketType = Stream }
-          connectWith' serverPort giveUp = do
-              addr:_ <- getAddrInfo (Just hints) (Just serverAddr) (Just $ show serverPort)
-              sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
-              r <- connectWith sock (addrAddress addr) giveUp
-              return (sock, r)
+        let hints = defaultHints{addrSocketType = Stream}
+            connectWith' serverPort giveUp = do
+                addr : _ <- getAddrInfo (Just hints) (Just serverAddr) (Just $ show serverPort)
+                sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
+                r <- connectWith sock (addrAddress addr) giveUp
+                return (sock, r)
 
         it "connects as connect does" $ do
-            withPort $ \portVar -> test (tcp serverAddr return portVar)
-                { clientSetup = do
-                    (sock, r) <- readMVar portVar >>= \p -> connectWith' p (retry :: STM ())
-                    r `shouldBe` Right ()
-                    return sock
-                }
+            withPort $ \portVar ->
+                test
+                    (tcp serverAddr return portVar)
+                        { clientSetup = do
+                            (sock, r) <- readMVar portVar >>= \p -> connectWith' p (retry :: STM ())
+                            r `shouldBe` Right ()
+                            return sock
+                        }
 
         it "throws as connect does" $ do
             connectWith' (8003 :: Int) (retry :: STM ()) `shouldThrow` anyIOException
@@ -197,8 +199,10 @@ spec = do
             -- unreachable at once, which is not giving up but is fine.
             sock <- socket AF_INET Stream defaultProtocol
             late <- registerDelay 300000
-            r <- tryIOError $ connectWith sock (SockAddrInet 9 $ tupleToHostAddress (10, 255, 255, 1)) $
-                check =<< readTVar late
+            r <-
+                tryIOError $
+                    connectWith sock (SockAddrInet 9 $ tupleToHostAddress (10, 255, 255, 1)) $
+                        check =<< readTVar late
             close sock
             r `shouldSatisfy` either (const True) (== Left ())
 
@@ -225,21 +229,22 @@ spec = do
             either (const True) (const False) r `shouldBe` True
 
     describe "bind" $ do
-        let hints = defaultHints
-                { addrFlags = [AI_PASSIVE]
-                , addrSocketType = Stream
-                }
+        let hints =
+                defaultHints
+                    { addrFlags = [AI_PASSIVE]
+                    , addrSocketType = Stream
+                    }
         it "successfully binds to an ipv4 socket" $ do
-            addr:_ <- getAddrInfo (Just hints) (Just serverAddr) Nothing
+            addr : _ <- getAddrInfo (Just hints) (Just serverAddr) Nothing
             sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
             bind sock $ addrAddress addr
 
-{- This does not work on Windows and Linux.
-        it "fails to bind to unknown ipv4 socket" $ do
-            addr:_ <- getAddrInfo (Just hints) (Just "127.0.0.3") Nothing
-            sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
-            bind sock (addrAddress addr) `shouldThrow` anyIOException
--}
+        {- This does not work on Windows and Linux.
+                it "fails to bind to unknown ipv4 socket" $ do
+                    addr:_ <- getAddrInfo (Just hints) (Just "127.0.0.3") Nothing
+                    sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
+                    bind sock (addrAddress addr) `shouldThrow` anyIOException
+        -}
 
         bindIPv6Spec hints
 
@@ -258,7 +263,7 @@ spec = do
                     sock1 <- socket AF_UNIX Stream defaultProtocol
                     tryIOError (bind sock1 addr) >>= \o -> case o of
                         Right () -> error "bind should have failed but succeeded"
-                        _        -> return ()
+                        _ -> return ()
 
                     close sock0
                     close sock1
@@ -266,31 +271,32 @@ spec = do
     describe "UserTimeout" $ do
         it "can be set" $ do
             when (isSupportedSocketOption UserTimeout) $ do
-              sock <- socket AF_INET Stream defaultProtocol
-              setSocketOption sock UserTimeout 1000
-              getSocketOption sock UserTimeout `shouldReturn` 1000
-              setSocketOption sock UserTimeout 2000
-              getSocketOption sock UserTimeout `shouldReturn` 2000
-              close sock
+                sock <- socket AF_INET Stream defaultProtocol
+                setSocketOption sock UserTimeout 1000
+                getSocketOption sock UserTimeout `shouldReturn` 1000
+                setSocketOption sock UserTimeout 2000
+                getSocketOption sock UserTimeout `shouldReturn` 2000
+                close sock
 
         it "takes milliseconds, which are rounded up to the OS unit" $ do
             when (isSupportedSocketOption UserTimeout) $ do
-              sock <- socket AF_INET Stream defaultProtocol
-              setSocketOption sock UserTimeout 1500
-              raw <- getSockOpt sock UserTimeout :: IO CInt
-              raw `shouldSatisfy` (`elem` [1500, 2])
-              getSocketOption sock UserTimeout `shouldReturn` (if raw == 2 then 2000 else 1500)
-              close sock
+                sock <- socket AF_INET Stream defaultProtocol
+                setSocketOption sock UserTimeout 1500
+                raw <- getSockOpt sock UserTimeout :: IO CInt
+                raw `shouldSatisfy` (`elem` [1500, 2])
+                getSocketOption sock UserTimeout
+                    `shouldReturn` (if raw == 2 then 2000 else 1500)
+                close sock
 
     describe "AcceptConn" $ do
         it "tells whether the socket is listening" $ do
             when (isSupportedSocketOption AcceptConn) $ do
-              sock <- socket AF_INET Stream defaultProtocol
-              bind sock $ SockAddrInet 0 $ tupleToHostAddress (127, 0, 0, 1)
-              getSocketOption sock AcceptConn `shouldReturn` 0
-              listen sock 1
-              getSocketOption sock AcceptConn `shouldReturn` 1
-              close sock
+                sock <- socket AF_INET Stream defaultProtocol
+                bind sock $ SockAddrInet 0 $ tupleToHostAddress (127, 0, 0, 1)
+                getSocketOption sock AcceptConn `shouldReturn` 0
+                listen sock 1
+                getSocketOption sock AcceptConn `shouldReturn` 1
+                close sock
 
     describe "DontFragment" $ do
         it "can be set" $ do
@@ -301,14 +307,14 @@ spec = do
 
     describe "getAddrInfo" $ do
         it "works for IPv4 address" $ do
-            let hints = defaultHints { addrFlags = [AI_NUMERICHOST, AI_ADDRCONFIG] }
-            AddrInfo{addrAddress = (SockAddrInet _ hostAddr)}:_ <-
+            let hints = defaultHints{addrFlags = [AI_NUMERICHOST, AI_ADDRCONFIG]}
+            AddrInfo{addrAddress = (SockAddrInet _ hostAddr)} : _ <-
                 getAddrInfo (Just hints) (Just "127.128.129.130") Nothing
             hostAddressToTuple hostAddr `shouldBe` (0x7f, 0x80, 0x81, 0x82)
 
         -- On Windows this used to be a userError which lost the reason (#636).
         it "throws NoSuchThing with a description for a name it cannot resolve" $ do
-            let hints = defaultHints { addrFlags = [AI_NUMERICHOST] }
+            let hints = defaultHints{addrFlags = [AI_NUMERICHOST]}
             r <- tryIOError $ getAddrInfo (Just hints) (Just "no-such-host.invalid") Nothing
             case r :: Either IOError [AddrInfo] of
                 Left e -> do
@@ -317,23 +323,23 @@ spec = do
                 Right _ -> expectationFailure "resolved a name which is not numeric"
 
         it "works for IPv6 address" $ do
-            let hints = defaultHints { addrFlags = [AI_NUMERICHOST, AI_ADDRCONFIG] }
+            let hints = defaultHints{addrFlags = [AI_NUMERICHOST, AI_ADDRCONFIG]}
                 host = "2001:0db8:85a3:0000:0000:8a2e:0370:7334"
-            AddrInfo{addrAddress = (SockAddrInet6 _ _ hostAddr _)}:_ <-
+            AddrInfo{addrAddress = (SockAddrInet6 _ _ hostAddr _)} : _ <-
                 getAddrInfo (Just hints) (Just host) Nothing
             hostAddress6ToTuple hostAddr
                 `shouldBe` (0x2001, 0x0db8, 0x85a3, 0x0000, 0x0000, 0x8a2e, 0x0370, 0x7334)
 
         it "does not cause segfault on macOS 10.8.2 due to AI_NUMERICSERV" $ do
-            let hints = defaultHints { addrFlags = [AI_NUMERICSERV] }
+            let hints = defaultHints{addrFlags = [AI_NUMERICSERV]}
             void (getAddrInfo (Just hints) (Just "localhost") Nothing :: IO [AddrInfo])
 
     describe "ifNameToIndex and ifIndexToName" $ do
         it "convert a name to an index and back" $
             do
-            n <- ifNameToIndex loopbackName
-            n `shouldNotBe` Nothing
-            ifIndexToName (fromJust n) `shouldReturn` Just loopbackName
+                n <- ifNameToIndex loopbackName
+                n `shouldNotBe` Nothing
+                ifIndexToName (fromJust n) `shouldReturn` Just loopbackName
 
     describe "socket" $ do
         let gc = do
@@ -387,12 +393,14 @@ spec = do
             bounce (\sock dead -> void $ sendTo sock "bounce" dead)
                 `shouldReturn` Nothing
         it "is heard by a connected one" $
-            shouldBeUnreachable $ bounce connectSend
+            shouldBeUnreachable $
+                bounce connectSend
         it "is heard by a connected one through recv" $
             shouldBeUnreachable $
                 bounceWith (\sock -> recvWith sock 2048) connectSend
         it "is heard by a connected one through recvMsg" $
-            shouldBeUnreachable $ bounceWith recvMsg' connectSend
+            shouldBeUnreachable $
+                bounceWith recvMsg' connectSend
         it "is heard by a receive already waiting" $
             shouldBeUnreachable bounceWaiting
 
@@ -431,9 +439,11 @@ spec = do
                     receive sock `shouldThrow` isVanished
                 isVanished e = ioeGetErrorType e == ResourceVanished
         it "is reported as ResourceVanished" $
-            resetBy $ \sock -> recvWith sock 1024 retry
+            resetBy $
+                \sock -> recvWith sock 1024 retry
         it "is reported as ResourceVanished by a receive already waiting" $
-            resetBy $ \sock -> recv sock 1024
+            resetBy $
+                \sock -> recv sock 1024
 
     describe "recvBufNoWait" $ do
         it "tells nothing to read yet (-1) from the end of the data (0)" $ do
@@ -478,7 +488,8 @@ spec = do
         it "tells that the peer closed" $ do
             let server sock = do
                     void $ recv sock 1024
-                    gracefulCloseWith sock retry `shouldReturn` (Right PeerClosed :: Either () Drained)
+                    gracefulCloseWith sock retry
+                        `shouldReturn` (Right PeerClosed :: Either () Drained)
                 -- test closes the client only after the server action.
                 client sock = do
                     sendAll sock "GOAWAY"
@@ -493,7 +504,9 @@ spec = do
             let server sock = do
                     void $ recv sock 1024
                     late <- registerDelay 100000
-                    (r, t) <- timed $ gracefulCloseWith sock (readTVar late >>= check >> return ("late" :: String))
+                    (r, t) <-
+                        timed $
+                            gracefulCloseWith sock (readTVar late >>= check >> return ("late" :: String))
                     putMVar done ()
                     r `shouldBe` Left "late"
                     t `shouldSatisfy` (\x -> x >= 0.09 && x < 1)
@@ -577,8 +590,9 @@ spec = do
             let server sock = do
                     late <- registerDelay 100000
                     t0 <- getMonotonicTime
-                    r <- E.uninterruptibleMask_ $
-                        recvWith sock 1024 (check =<< readTVar late)
+                    r <-
+                        E.uninterruptibleMask_ $
+                            recvWith sock 1024 (check =<< readTVar late)
                     t1 <- getMonotonicTime
                     r `shouldBe` Left ()
                     (t1 - t0) `shouldSatisfy` (< 0.4)
@@ -608,11 +622,12 @@ spec = do
             let server sock = do
                     late <- registerDelay 300000
                     stop <- newTVarIO False
-                    _ <- forkIO $
-                        let send' = do
-                                r <- sendAllWith sock "ping" (check =<< readTVar stop)
-                                either return (const $ threadDelay 1000 >> send') r
-                         in send'
+                    _ <-
+                        forkIO $
+                            let send' = do
+                                    r <- sendAllWith sock "ping" (check =<< readTVar stop)
+                                    either return (const $ threadDelay 1000 >> send') r
+                             in send'
                     r <- recvWith sock 1024 (check =<< readTVar late)
                     atomically $ writeTVar stop True
                     r `shouldBe` Left ()
@@ -639,7 +654,9 @@ spec = do
                 void $ forkIO $ do
                     r <- acceptWith sock (check =<< readTVar stop)
                     putMVar done $
-                        either (const True) (const False)
+                        either
+                            (const True)
+                            (const False)
                             (r :: Either () (Socket, SockAddr))
                 threadDelay 100000
                 atomically $ writeTVar stop True
@@ -718,15 +735,15 @@ spec = do
 
         it "fires for a datagram, and leaves it to be read" $
             bracket (socket AF_INET Datagram defaultProtocol) close $ \u1 ->
-            bracket (socket AF_INET Datagram defaultProtocol) close $ \u2 -> do
-                let lo p = SockAddrInet p $ tupleToHostAddress (127, 0, 0, 1)
-                bind u1 $ lo 0
-                port <- socketPort u1
-                (ready, _) <- waitAndCancelReadSocketSTM u1
-                fires 100 ready `shouldReturn` False
-                void $ sendTo u2 "dgram" (lo port)
-                fires 2000 ready `shouldReturn` True
-                fst <$> recvFrom u1 64 `shouldReturn` "dgram"
+                bracket (socket AF_INET Datagram defaultProtocol) close $ \u2 -> do
+                    let lo p = SockAddrInet p $ tupleToHostAddress (127, 0, 0, 1)
+                    bind u1 $ lo 0
+                    port <- socketPort u1
+                    (ready, _) <- waitAndCancelReadSocketSTM u1
+                    fires 100 ready `shouldReturn` False
+                    void $ sendTo u2 "dgram" (lo port)
+                    fires 2000 ready `shouldReturn` True
+                    fst <$> recvFrom u1 64 `shouldReturn` "dgram"
 
         it "survives many waits which finish at once or are cancelled" $
             loopbackPair $ \_ s -> do
@@ -758,133 +775,161 @@ spec = do
             sn_m `shouldBe` (Just "80")
 
         it "works for IPv6 address" $ do
-            let addr = SockAddrInet6 80 0
-                           (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7)) 0
+            let addr =
+                    SockAddrInet6
+                        80
+                        0
+                        (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
+                        0
             (hn_m, sn_m) <- getNameInfo [NI_NUMERICHOST, NI_NUMERICSERV] True True addr
-            hn_m `shouldBe`(Just "2001:db8:2:3:4:5:6:7")
+            hn_m `shouldBe` (Just "2001:db8:2:3:4:5:6:7")
             sn_m `shouldBe` (Just "80")
 
         it "works for IPv6 address" $ do
-            let addr = SockAddrInet6 80 0
-                           (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7)) 0
+            let addr =
+                    SockAddrInet6
+                        80
+                        0
+                        (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
+                        0
             (hn_m, sn_m) <- getNameInfo [NI_NUMERICHOST, NI_NUMERICSERV] True True addr
-            hn_m `shouldBe`(Just "2001:db8:2:3:4:5:6:7")
+            hn_m `shouldBe` (Just "2001:db8:2:3:4:5:6:7")
             sn_m `shouldBe` (Just "80")
 
         it "works for global multicast IPv6 address" $ do
-            let addr = SockAddrInet6 80 0
-                           (tupleToHostAddress6 (0xfe01, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7)) 0
+            let addr =
+                    SockAddrInet6
+                        80
+                        0
+                        (tupleToHostAddress6 (0xfe01, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
+                        0
             (hn_m, sn_m) <- getNameInfo [NI_NUMERICHOST, NI_NUMERICSERV] True True addr
-            hn_m `shouldBe`(Just "fe01:db8:2:3:4:5:6:7")
+            hn_m `shouldBe` (Just "fe01:db8:2:3:4:5:6:7")
             sn_m `shouldBe` (Just "80")
 
     describe "show SocketAddr" $ do
         it "works for IPv4 address" $
-            let addr = SockAddrInet 80 (tupleToHostAddress (127, 0, 0, 1)) in
-            show addr `shouldBe` "127.0.0.1:80"
+            let addr = SockAddrInet 80 (tupleToHostAddress (127, 0, 0, 1))
+             in show addr `shouldBe` "127.0.0.1:80"
 
         it "works for IPv6 address" $
-            let addr = SockAddrInet6 80 0
-                           (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7)) 0 in
-            show addr `shouldBe` "[2001:db8:2:3:4:5:6:7]:80"
+            let addr =
+                    SockAddrInet6
+                        80
+                        0
+                        (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
+                        0
+             in show addr `shouldBe` "[2001:db8:2:3:4:5:6:7]:80"
 
         it "works for IPv6 address with zeros" $
-            let addr = SockAddrInet6 80 0
-                           (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x0, 0x0, 0x0, 0x7)) 0 in
-            show addr `shouldBe` "[2001:db8:2:3::7]:80"
+            let addr =
+                    SockAddrInet6
+                        80
+                        0
+                        (tupleToHostAddress6 (0x2001, 0x0db8, 0x2, 0x3, 0x0, 0x0, 0x0, 0x7))
+                        0
+             in show addr `shouldBe` "[2001:db8:2:3::7]:80"
 
         it "works for multicast IPv6 address with reserved scope" $ do
-            let addr = SockAddrInet6 80 0
-                           (tupleToHostAddress6 (0xff01, 0x1234, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7)) 0
+            let addr =
+                    SockAddrInet6
+                        80
+                        0
+                        (tupleToHostAddress6 (0xff01, 0x1234, 0x2, 0x3, 0x4, 0x5, 0x6, 0x7))
+                        0
             show addr `shouldBe` "[ff01:1234:2:3:4:5:6:7]:80"
 
     describe "show Family" $ do
         it "works for pattern synonyms" $
-            let fam = AF_UNSPEC in
-            show fam `shouldBe` "AF_UNSPEC"
+            let fam = AF_UNSPEC
+             in show fam `shouldBe` "AF_UNSPEC"
 
         it "works for unsupported" $
-            let fam = GeneralFamily (-1) in
-            show fam `shouldBe` "UnsupportedFamily"
+            let fam = GeneralFamily (-1)
+             in show fam `shouldBe` "UnsupportedFamily"
 
         it "works for positive values" $
-            let fam = GeneralFamily 300 in
-            show fam `shouldBe` "GeneralFamily 300"
+            let fam = GeneralFamily 300
+             in show fam `shouldBe` "GeneralFamily 300"
 
         it "works for negative values" $
-            let fam = GeneralFamily (-300) in
-            show fam `shouldBe` "GeneralFamily (-300)"
+            let fam = GeneralFamily (-300)
+             in show fam `shouldBe` "GeneralFamily (-300)"
 
     describe "show SocketType" $ do
         it "works for pattern synonyms" $
-            let socktype = NoSocketType in
-            show socktype `shouldBe` "NoSocketType"
+            let socktype = NoSocketType
+             in show socktype `shouldBe` "NoSocketType"
 
         it "works for unsupported" $
-            let socktype = GeneralSocketType (-1) in
-            show socktype `shouldBe` "UnsupportedSocketType"
+            let socktype = GeneralSocketType (-1)
+             in show socktype `shouldBe` "UnsupportedSocketType"
 
         it "works for positive values" $
-            let socktype = GeneralSocketType 300 in
-            show socktype `shouldBe` "GeneralSocketType 300"
+            let socktype = GeneralSocketType 300
+             in show socktype `shouldBe` "GeneralSocketType 300"
 
         it "works for negative values" $
-            let socktype = GeneralSocketType (-300) in
-            show socktype `shouldBe` "GeneralSocketType (-300)"
+            let socktype = GeneralSocketType (-300)
+             in show socktype `shouldBe` "GeneralSocketType (-300)"
 
     describe "show SocketOptions" $ do
         it "works for pattern synonyms" $
-            let opt = ReuseAddr in
-            show opt `shouldBe` "ReuseAddr"
+            let opt = ReuseAddr
+             in show opt `shouldBe` "ReuseAddr"
 
         it "works for unsupported" $
-            let opt = SockOpt (-1) (-1) in
-            show opt `shouldBe` "UnsupportedSocketOption"
+            let opt = SockOpt (-1) (-1)
+             in show opt `shouldBe` "UnsupportedSocketOption"
 
         it "works for positive values" $
-            let opt = SockOpt 300 300 in
-            show opt `shouldBe` "SockOpt 300 300"
+            let opt = SockOpt 300 300
+             in show opt `shouldBe` "SockOpt 300 300"
 
         it "works for negative values" $
-            let opt = SockOpt (-300) (-300) in
-            show opt `shouldBe` "SockOpt (-300) (-300)"
+            let opt = SockOpt (-300) (-300)
+             in show opt `shouldBe` "SockOpt (-300) (-300)"
 
     describe "show CmsgId" $ do
         it "works for pattern synonyms" $
-            let msgid = CmsgIdIPv6HopLimit in
-            show msgid `shouldBe` "CmsgIdIPv6HopLimit"
+            let msgid = CmsgIdIPv6HopLimit
+             in show msgid `shouldBe` "CmsgIdIPv6HopLimit"
 
         it "works for unsupported" $
-            let msgid = CmsgId (-1) (-1) in
-            show msgid `shouldBe` "UnsupportedCmsgId"
+            let msgid = CmsgId (-1) (-1)
+             in show msgid `shouldBe` "UnsupportedCmsgId"
 
         it "works for positive values" $
-            let msgid = CmsgId 300 300 in
-            show msgid `shouldBe` "CmsgId 300 300"
+            let msgid = CmsgId 300 300
+             in show msgid `shouldBe` "CmsgId 300 300"
 
         it "works for negative values" $
-            let msgid = CmsgId (-300) (-300) in
-            show msgid `shouldBe` "CmsgId (-300) (-300)"
+            let msgid = CmsgId (-300) (-300)
+             in show msgid `shouldBe` "CmsgId (-300) (-300)"
 
     fdCmsgSpec
 
     describe "bijective read-show roundtrip equality" $ do
-        it "holds for Family" $ forAll familyGen $
-            \x -> (read . show $ x) == (x :: Family)
+        it "holds for Family" $
+            forAll familyGen $
+                \x -> (read . show $ x) == (x :: Family)
 
-        it "holds for SocketType" $ forAll socktypeGen $
-            \x -> (read . show $ x) == (x :: SocketType)
+        it "holds for SocketType" $
+            forAll socktypeGen $
+                \x -> (read . show $ x) == (x :: SocketType)
 
-        it "holds for SocketOption" $ forAll sockoptGen $
-            \x -> (read . show $ x) == (x :: SocketOption)
+        it "holds for SocketOption" $
+            forAll sockoptGen $
+                \x -> (read . show $ x) == (x :: SocketOption)
 
-        it "holds for CmsgId" $ forAll cmsgidGen $
-            \x -> (read . show $ x) == (x :: CmsgId)
+        it "holds for CmsgId" $
+            forAll cmsgidGen $
+                \x -> (read . show $ x) == (x :: CmsgId)
 
     describe "hostname" $ do
         it "is not empty" $ do
-          hostname <- getHostName
-          hostname `shouldSatisfy` (not . null)
+            hostname <- getHostName
+            hostname `shouldSatisfy` (not . null)
 
 -- | Encoding descriptors, which only POSIX passes.
 fdCmsgSpec :: Spec
@@ -1060,8 +1105,8 @@ biasedGen :: (Gen a -> Gen b) -> [b] -> Gen a -> Gen b
 biasedGen f xs g = do
     useBias <- (arbitrary :: Gen Bool)
     if useBias
-       then elements xs
-       else f g
+        then elements xs
+        else f g
 
 familyGen :: Gen Family
 familyGen = biasedGen (fmap GeneralFamily) familyPatterns arbitrary
@@ -1083,52 +1128,141 @@ genFds = listOf (Fd <$> arbitrary)
 -- pruned lists of pattern synonym values for each type to generate values from
 
 familyPatterns :: [Family]
-familyPatterns = nub
-    [UnsupportedFamily
-    ,AF_UNSPEC,AF_UNIX,AF_INET,AF_INET6,AF_IMPLINK,AF_PUP,AF_CHAOS
-    ,AF_NS,AF_NBS,AF_ECMA,AF_DATAKIT,AF_CCITT,AF_SNA,AF_DECnet
-    ,AF_DLI,AF_LAT,AF_HYLINK,AF_APPLETALK,AF_ROUTE,AF_NETBIOS
-    ,AF_NIT,AF_802,AF_ISO,AF_OSI,AF_NETMAN,AF_X25,AF_AX25,AF_OSINET
-    ,AF_GOSSIP,AF_IPX,Pseudo_AF_XTP,AF_CTF,AF_WAN,AF_SDL,AF_NETWARE
-    ,AF_NDD,AF_INTF,AF_COIP,AF_CNT,Pseudo_AF_RTIP,Pseudo_AF_PIP
-    ,AF_SIP,AF_ISDN,Pseudo_AF_KEY,AF_NATM,AF_ARP,Pseudo_AF_HDRCMPLT
-    ,AF_ENCAP,AF_LINK,AF_RAW,AF_RIF,AF_NETROM,AF_BRIDGE,AF_ATMPVC
-    ,AF_ROSE,AF_NETBEUI,AF_SECURITY,AF_PACKET,AF_ASH,AF_ECONET
-    ,AF_ATMSVC,AF_IRDA,AF_PPPOX,AF_WANPIPE,AF_BLUETOOTH,AF_CAN]
+familyPatterns =
+    nub
+        [ UnsupportedFamily
+        , AF_UNSPEC
+        , AF_UNIX
+        , AF_INET
+        , AF_INET6
+        , AF_IMPLINK
+        , AF_PUP
+        , AF_CHAOS
+        , AF_NS
+        , AF_NBS
+        , AF_ECMA
+        , AF_DATAKIT
+        , AF_CCITT
+        , AF_SNA
+        , AF_DECnet
+        , AF_DLI
+        , AF_LAT
+        , AF_HYLINK
+        , AF_APPLETALK
+        , AF_ROUTE
+        , AF_NETBIOS
+        , AF_NIT
+        , AF_802
+        , AF_ISO
+        , AF_OSI
+        , AF_NETMAN
+        , AF_X25
+        , AF_AX25
+        , AF_OSINET
+        , AF_GOSSIP
+        , AF_IPX
+        , Pseudo_AF_XTP
+        , AF_CTF
+        , AF_WAN
+        , AF_SDL
+        , AF_NETWARE
+        , AF_NDD
+        , AF_INTF
+        , AF_COIP
+        , AF_CNT
+        , Pseudo_AF_RTIP
+        , Pseudo_AF_PIP
+        , AF_SIP
+        , AF_ISDN
+        , Pseudo_AF_KEY
+        , AF_NATM
+        , AF_ARP
+        , Pseudo_AF_HDRCMPLT
+        , AF_ENCAP
+        , AF_LINK
+        , AF_RAW
+        , AF_RIF
+        , AF_NETROM
+        , AF_BRIDGE
+        , AF_ATMPVC
+        , AF_ROSE
+        , AF_NETBEUI
+        , AF_SECURITY
+        , AF_PACKET
+        , AF_ASH
+        , AF_ECONET
+        , AF_ATMSVC
+        , AF_IRDA
+        , AF_PPPOX
+        , AF_WANPIPE
+        , AF_BLUETOOTH
+        , AF_CAN
+        ]
 
 socktypePatterns :: [SocketType]
-socktypePatterns = nub
-    [ UnsupportedSocketType
-    , NoSocketType
-    , Stream
-    , Datagram
-    , Raw
-    , RDM
-    , SeqPacket
-    ]
+socktypePatterns =
+    nub
+        [ UnsupportedSocketType
+        , NoSocketType
+        , Stream
+        , Datagram
+        , Raw
+        , RDM
+        , SeqPacket
+        ]
 
 sockoptPatterns :: [SocketOption]
-sockoptPatterns = nub
-    [UnsupportedSocketOption
-    ,AcceptConn,Debug,ReuseAddr,SoDomain,Type,SoProtocol,SoError,DontRoute
-    ,Broadcast,SendBuffer,RecvBuffer,KeepAlive,KeepInit,OOBInline
-    ,TimeToLive,MaxSegment,NoDelay,Cork,Linger,ReusePort
-    ,RecvLowWater,SendLowWater,RecvTimeOut,SendTimeOut
-    ,UseLoopBack,UserTimeout,IPv6Only
-    ,RecvIPv4TTL,RecvIPv4TOS,RecvIPv4PktInfo,DontFragment
-    ,RecvIPv6HopLimit,RecvIPv6TClass,RecvIPv6PktInfo]
+sockoptPatterns =
+    nub
+        [ UnsupportedSocketOption
+        , AcceptConn
+        , Debug
+        , ReuseAddr
+        , SoDomain
+        , Type
+        , SoProtocol
+        , SoError
+        , DontRoute
+        , Broadcast
+        , SendBuffer
+        , RecvBuffer
+        , KeepAlive
+        , KeepInit
+        , OOBInline
+        , TimeToLive
+        , MaxSegment
+        , NoDelay
+        , Cork
+        , Linger
+        , ReusePort
+        , RecvLowWater
+        , SendLowWater
+        , RecvTimeOut
+        , SendTimeOut
+        , UseLoopBack
+        , UserTimeout
+        , IPv6Only
+        , RecvIPv4TTL
+        , RecvIPv4TOS
+        , RecvIPv4PktInfo
+        , DontFragment
+        , RecvIPv6HopLimit
+        , RecvIPv6TClass
+        , RecvIPv6PktInfo
+        ]
 
 cmsgidPatterns :: [CmsgId]
-cmsgidPatterns = nub
-    [ UnsupportedCmsgId
-    , CmsgIdIPv4TTL
-    , CmsgIdIPv6HopLimit
-    , CmsgIdIPv4TOS
-    , CmsgIdIPv6TClass
-    , CmsgIdIPv4PktInfo
-    , CmsgIdIPv6PktInfo
-    , CmsgIdFds
-    ]
+cmsgidPatterns =
+    nub
+        [ UnsupportedCmsgId
+        , CmsgIdIPv4TTL
+        , CmsgIdIPv6HopLimit
+        , CmsgIdIPv4TOS
+        , CmsgIdIPv6TClass
+        , CmsgIdIPv4PktInfo
+        , CmsgIdIPv6PktInfo
+        , CmsgIdFds
+        ]
 
 -- A listening socket on the loopback, and the port it got.
 withListener :: (Socket -> PortNumber -> IO a) -> IO a
