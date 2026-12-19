@@ -455,11 +455,11 @@ module Network.Socket (
     getHostName,
     HostName,
 
-    -- * Special constants
-    maxListenQueue,
-
     -- * Multicast Group
     MulticastGroup (..),
+
+    -- * Special constants
+    maxListenQueue,
 
     -- * Deprecated
     withSocketsDo,
