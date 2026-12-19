@@ -306,6 +306,18 @@ getAddrInfoNE hints node service =
 --   getaddrinfo(3) which succeeds with no address, which POSIX rules out,
 --   or with an address of a family which 'SockAddr' does not support.
 --
+--   For example, to look up a host which may not exist:
+--
+-- > lookupHost :: HostName -> IO (Maybe SockAddr)
+-- > lookupHost host = do
+-- >     let hints = defaultHints{addrSocketType = Stream}
+-- >     r <- getaddrinfo (Just hints) (Just host) (Just "http")
+-- >     case r of
+-- >         Right (ai :| _) -> return $ Just $ addrAddress ai
+-- >         Left EAI_NONAME -> return Nothing
+-- >         Left EAI_NODATA -> return Nothing
+-- >         Left e -> throwIO e
+--
 --   @since 4.0.0.0
 getaddrinfo
     :: Maybe AddrInfo
@@ -599,6 +611,16 @@ data NameInfoQuery a where
 --
 --   'withSocketsDo' can still throw on Windows, and so can a
 --   'SockAddrUnix' whose path is too long.
+--
+--   For example, to look up the name of a host, if it has one:
+--
+-- > lookupName :: SockAddr -> IO (Maybe HostName)
+-- > lookupName addr = do
+-- >     r <- getnameinfo [NI_NAMEREQD] QueryHost addr
+-- >     case r of
+-- >         Right host -> return $ Just host
+-- >         Left EAI_NONAME -> return Nothing
+-- >         Left e -> throwIO e
 --
 --   @since 4.0.0.0
 getnameinfo
