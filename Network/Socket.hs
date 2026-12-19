@@ -228,7 +228,8 @@ module Network.Socket (
     ProtocolNumber,
     defaultProtocol,
 
-    -- * Basic socket address type
+    -- * Socket address
+    -- $sockaddr
     SockAddr (..),
     isSupportedSockAddr,
     getPeerName,
@@ -508,6 +509,10 @@ import Network.Socket.Posix.Cmsg
 import Network.Socket.Win32.Cmsg
 #endif
 
+-- $sockaddr
+--
+-- For address types of your own, see "Network.Socket.Address".
+
 -- $eventpolling
 --
 -- A thread blocked on a socket is stopped here by being told, not by
@@ -547,7 +552,7 @@ import Network.Socket.Win32.Cmsg
 -- has to be a test rather than something which takes what it reads.
 --
 -- On Windows the readiness comes from an AFD poll which completes on the
--- I/O manager's port, so these behave as on POSIX.
+-- I/O manager's port, so these behave like on POSIX.
 -- "Network.Socket.ByteString" has @recvWith@ and @recvFromWith@ for
 -- 'Data.ByteString.ByteString'.
 
