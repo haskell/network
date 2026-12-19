@@ -1,6 +1,6 @@
 -- | This module provides extensible APIs for socket addresses.
 module Network.Socket.Address (
-    -- * Socket Address
+    -- * Socket address
     SocketAddress (..),
     getPeerName,
     getSocketName,
@@ -12,7 +12,7 @@ module Network.Socket.Address (
     accept,
     acceptWith,
 
-    -- * Sending and receiving ByteString
+    -- * ByteString-based sending and receiving
     sendTo,
     sendAllTo,
     sendToWith,
@@ -20,13 +20,15 @@ module Network.Socket.Address (
     recvWith,
     recvFromWith,
 
-    -- * Sending and receiving data from a buffer
+    -- * Buffer-based sending and receiving
+
+    -- ** Basic
     sendBufTo,
     sendBufToWith,
     recvBufFrom,
     recvBufFromWith,
 
-    -- * Advanced IO
+    -- ** Advanced
     sendBufMsg,
     sendBufMsgWith,
     recvBufMsg,
