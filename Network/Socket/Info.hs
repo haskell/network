@@ -99,8 +99,8 @@ addrInfoFlagImplemented f = packBits aiFlagMapping [f] /= 0
 --   the lookup; 'addrAddress' and 'addrCanonName' are then ignored.
 data AddrInfo = AddrInfo
     { addrFlags :: [AddrInfoFlag]
-    -- ^ Flags: in hints, how to look up; in results, as the OS sets them
-    --   (usually those of the hints).
+    -- ^ Flags.  In hints, they control the lookup.  In results, they are
+    --   the flags that the OS set (usually the flags of the hints).
     , addrFamily :: Family
     -- ^ Address family, e.g. 'AF_INET' or 'AF_INET6'; 'AF_UNSPEC' in
     --   hints for any.
@@ -300,8 +300,8 @@ getAddrInfoNE hints node service =
         [] -> "Network.Socket.getAddrInfo"
         xs -> "Network.Socket.getAddrInfo (called with " ++ intercalate ", " xs ++ ")"
 
--- | Resolve a host or service name to one or more addresses, as
---   'getAddrInfo' does, but returning a failure as the @EAI_*@ code
+-- | Resolve a host or service name to one or more addresses, like
+--   'getAddrInfo', but returning a failure as the @EAI_*@ code
 --   that getaddrinfo(3) reported rather than throwing it.
 --
 --   'withSocketsDo' can still throw on Windows, and so can a
@@ -404,7 +404,7 @@ foreign import ccall safe "hsnet_getaddrinfo"
 foreign import ccall safe "hsnet_freeaddrinfo"
     c_freeaddrinfo :: Ptr AddrInfo -> IO ()
 
--- | An @EAI_*@ code, as getaddrinfo(3) and getnameinfo(3) return it.
+-- | An @EAI_*@ code that getaddrinfo(3) or getnameinfo(3) returns.
 --   Only network makes one: match it with the patterns below, and with
 --   'GaiErrorCode' or @_@ for codes they do not name.  'EAI_SYSTEM'
 --   carries the errno it stands for.  On Windows, the codes are Winsock codes.
@@ -462,7 +462,7 @@ gaiErrorCode :: GaiError -> CInt
 gaiErrorCode (GaiCode rc) = rc
 gaiErrorCode (GaiSystem _) = C_EAI_SYSTEM
 
--- The code that the C call has just returned.  errno is read at once:
+-- The code that the C call has just returned.  errno is read immediately.
 -- GHC keeps it for the Haskell thread across the safe call.
 toGaiError :: CInt -> IO GaiError
 toGaiError rc
@@ -502,8 +502,9 @@ instance Exception GaiError where
     displayException = gaiErrorString
 
 -- | What the code means, for people.  The named codes are described in
---   English, whatever the locale; 'EAI_SYSTEM' by its errno, as base
---   describes errnos; other codes as the OS describes them.
+--   English, whatever the locale.  'EAI_SYSTEM' is described by its
+--   errno, in the same way that base describes errnos.  Other codes are
+--   described by the OS.
 --
 --   @since 4.0.0.0
 gaiErrorString :: GaiError -> String
@@ -526,11 +527,11 @@ foreign import ccall unsafe "gai_strerror"
     c_gai_strerror :: CInt -> IO CString
 #endif
 
--- | Throwing a 'GaiError' as an 'IOException', as 'getAddrInfo' and
---   'getNameInfo' do: 'EAI_SYSTEM' as its errno, 'EAI_AGAIN' as
---   'ResourceExhausted' (as @EAGAIN@ is), and others as 'NoSuchThing'.
---   On Windows the code is kept in 'ioe_errno', as for other socket
---   errors.
+-- | Throwing a 'GaiError' as an 'IOException', like 'getAddrInfo' and
+--   'getNameInfo' do.  'EAI_SYSTEM' is thrown as its errno.  'EAI_AGAIN'
+--   is thrown as 'ResourceExhausted', the same type as @EAGAIN@.  Other
+--   codes are thrown as 'NoSuchThing'.  On Windows, the code is also kept
+--   in 'ioe_errno', like other socket errors.
 throwGaiError :: String -> GaiError -> IO a
 throwGaiError loc (GaiSystem errno) = ioError $ errnoToIOError loc errno Nothing Nothing
 throwGaiError loc e = ioError $ setGaiErrno e $ ioeSetErrorString ioe (gaiErrorString e)
@@ -540,7 +541,7 @@ throwGaiError loc e = ioError $ setGaiErrno e $ ioeSetErrorString ioe (gaiErrorS
         _ -> NoSuchThing
     ioe = mkIOError typ loc Nothing Nothing
 
--- | Keep the code in 'ioe_errno' on Windows, as for other socket errors.
+-- | Keep the code in 'ioe_errno' on Windows, like other socket errors.
 setGaiErrno :: GaiError -> IOException -> IOException
 #if defined(mingw32_HOST_OS)
 setGaiErrno e ioe = ioe{ioe_errno = Just (gaiErrorCode e)}
@@ -605,8 +606,8 @@ data NameInfoQuery a where
     QueryService :: NameInfoQuery ServiceName
     QueryHostAndService :: NameInfoQuery (HostName, ServiceName)
 
--- | Resolve an address to a host or service name, as 'getNameInfo'
---   does, but returning a failure as the @EAI_*@ code that getnameinfo(3)
+-- | Resolve an address to a host or service name, like 'getNameInfo',
+--   but returning a failure as the @EAI_*@ code that getnameinfo(3)
 --   reported rather than throwing it.  Unlike getnameinfo(3), it takes
 --   what to look up as a 'NameInfoQuery'.  Flags which do not apply to
 --   the query, such as 'NI_NAMEREQD' with 'QueryService', are ignored.

@@ -34,7 +34,7 @@ getSocketName s =
             peekSocketAddressLen ptr (fromIntegral len)
 
 -- | Reading the source address that a receive has returned with its
---   length.  With none, as on a stream socket, it is the peer of a
+--   length.  With no address (for example, on a stream socket), it is the peer of a
 --   connected socket, or else an unnamed one.
 peekReceivedAddress :: SocketAddress sa => Socket -> Ptr sa -> Int -> IO sa
 peekReceivedAddress s ptr 0 =

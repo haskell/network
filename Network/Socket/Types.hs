@@ -376,7 +376,7 @@ close' s = invalidateSocket s (\_ -> return ()) $ \oldfd -> do
         when (ret == -1) $ throwErrno $ "Network.Socket.close' <" ++ label ++ ">"
 
 -- | Closing a socket which no thread is waiting on, with @close(2)@
---   itself.  Exceptions are not thrown, as in 'close'.
+--   itself.  Like 'close', it does not throw exceptions.
 --
 --   'close' goes through the IO manager so that a thread waiting on the
 --   socket is told.  On a threaded POSIX RTS that takes a lock on every

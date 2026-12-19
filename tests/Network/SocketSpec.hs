@@ -203,7 +203,7 @@ spec = do
 
         it "gives up on a connection which does not come" $ do
             -- Nothing answers here, unless the network says it is
-            -- unreachable at once, which is not giving up but is fine.
+            -- unreachable immediately, which is not giving up but is fine.
             sock <- socket AF_INET Stream defaultProtocol
             late <- registerDelay 300000
             r <-
@@ -760,14 +760,14 @@ spec = do
                 fires 2000 ready `shouldReturn` True
                 recv s 64 `shouldReturn` "hello"
 
-        it "is ready at once when data is there" $
+        it "is ready immediately when data is there" $
             loopbackPair $ \c s -> do
                 sendAll c "hello"
                 threadDelay 50000
                 (ready, _) <- waitAndCancelReadSocketSTM s
                 fires 2000 ready `shouldReturn` True
 
-        it "is ready at once for writing" $
+        it "is ready immediately for writing" $
             loopbackPair $ \_ s -> do
                 (ready, _) <- waitAndCancelWriteSocketSTM s
                 fires 2000 ready `shouldReturn` True
@@ -801,7 +801,7 @@ spec = do
                     fires 2000 ready `shouldReturn` True
                     fst <$> recvFrom u1 64 `shouldReturn` "dgram"
 
-        it "survives many waits which finish at once or are cancelled" $
+        it "survives many waits which finish immediately or are cancelled" $
             loopbackPair $ \_ s -> do
                 replicateM_ 1000 $ do
                     (ready, _) <- waitAndCancelWriteSocketSTM s

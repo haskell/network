@@ -27,7 +27,7 @@ data Cmsg = Cmsg
     { cmsgId :: CmsgId
     -- ^ Which control message this is.
     , cmsgData :: ByteString
-    -- ^ Its data, as the OS lays it out: see 'decodeCmsg'.
+    -- ^ Its data, in the layout of the OS.  See 'decodeCmsg'.
     }
     deriving (Eq, Show)
 

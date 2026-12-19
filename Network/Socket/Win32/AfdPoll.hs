@@ -1,6 +1,6 @@
 -- | Waiting for a socket to become ready on Windows, through
---   @IOCTL_AFD_POLL@ on the AFD driver beneath Winsock, as libuv,
---   wepoll and mio do.  It completes on the I/O manager's port like any
+--   @IOCTL_AFD_POLL@ on the AFD driver beneath Winsock, like libuv,
+--   wepoll and mio.  It completes on the I/O manager's port like any
 --   overlapped operation on the socket.
 module Network.Socket.Win32.AfdPoll (
     afdRead,
@@ -40,7 +40,8 @@ afdWrite = 0x0004 + 0x0100 + 0x0010 + 0x0020
 -- | Blocking until one of the events is reported on the socket.  An
 --   asynchronous exception ends the wait: 'Mgr.withOverlapped' cancels
 --   the poll.  A poll can end with events not asked for, such as SEND
---   for a read; it is then made again, as wepoll and mio do.
+--   for a read.  In that case, the poll is made again (wepoll and mio do
+--   the same).
 afdWait :: String -> CULong -> Socket -> IO ()
 afdWait name events s = withFdSocket s $ \fd -> do
     size <- c_afd_poll_info_size

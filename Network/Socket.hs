@@ -98,7 +98,7 @@
 --
 -- A 'Socket' is meant to be used by one thread at a time, with one
 -- exception: one thread may only read from it while another only writes
--- to it.  Two threads reading, or two writing, at once interleave their
+-- to it.  Two threads reading, or two writing, at the same time interleave their
 -- data unpredictably, and closing a 'Socket' which another thread still
 -- uses can hit a new socket that has been given the same descriptor.
 --
@@ -564,7 +564,7 @@ import Network.Socket.Win32.Cmsg
 -- The manager below keeps at most a given number of pending closes.  Each
 -- close has a 'Control.Concurrent.STM.TVar' of its own; when a new close
 -- would exceed the limit, the oldest is evicted by writing its
--- 'Control.Concurrent.STM.TVar', and that close ends at once.
+-- 'Control.Concurrent.STM.TVar', and that close ends immediately.
 --
 -- > data Manager = Manager
 -- >     { mgrLimit   :: Int
@@ -592,8 +592,8 @@ import Network.Socket.Win32.Cmsg
 -- >     gracefulCloseWith s giveUp
 -- >         `finally` atomically (modifyTVar' mgrPending (Seq.filter (/= evicted)))
 -- >
--- > -- | Wait until every pending close has finished, as a server stopping
--- > --   would.
+-- > -- | Wait until every pending close has finished.  A server calls
+-- > --   this when it stops.
 -- > waitClosed :: Manager -> IO ()
 -- > waitClosed Manager{..} = atomically $ readTVar mgrPending >>= check . Seq.null
 -- >

@@ -155,7 +155,7 @@ recvBufMsg s bufsizs clen flags = do
                             , msgCtrlLen = fromIntegral clen
                             , msgFlags = 0
                             }
-                    -- Received descriptors are close-on-exec, as network's own are.
+                    -- Received descriptors are close-on-exec, like the sockets network creates.
                     cflags = fromMsgFlag flags .|. msgCmsgCloexec
                 withFdSocket s $ \fd -> do
                     with msgHdr $ \msgHdrPtr -> do

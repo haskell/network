@@ -3,7 +3,7 @@
 -- | Waiting for a socket to become ready, through STM.
 --
 -- This mirrors @select@\/@epoll@.  On Windows the wait is an
--- @IOCTL_AFD_POLL@ on the socket, as libuv and others use, which
+-- @IOCTL_AFD_POLL@ on the socket, which libuv and others also use.  It
 -- completes on the I/O manager's port.  Sockets behind a non-IFS Layered
 -- Service Provider, deprecated since Windows 8, are not supported.
 module Network.Socket.STM (

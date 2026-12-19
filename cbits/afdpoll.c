@@ -1,5 +1,5 @@
-/* Readiness on Windows through the AFD driver beneath Winsock, as libuv,
-   wepoll and mio do.  IOCTL_AFD_POLL is undocumented but long stable; it
+/* Readiness on Windows through the AFD driver beneath Winsock, like libuv,
+   wepoll and mio.  IOCTL_AFD_POLL is undocumented but long stable; it
    completes like any overlapped operation on the socket. */
 
 #include <stdint.h>
@@ -80,7 +80,7 @@ hsnet_afd_poll_events(AFD_POLL_INFO *info)
     return info->Handles[0].Events;
 }
 
-/* Non-blocking, as sockets are on POSIX.  Overlapped operations are not
+/* Make the socket non-blocking, like sockets on POSIX.  Overlapped operations are not
    affected; a plain call which would block says WSAEWOULDBLOCK. */
 int
 hsnet_set_nonblock(SOCKET s)

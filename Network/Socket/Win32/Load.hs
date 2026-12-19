@@ -80,7 +80,8 @@ foreign import ccall unsafe "loadWSASendMsg"
 foreign import ccall unsafe "loadWSARecvMsg"
     c_loadWSARecvMsg :: CSocket -> IO (FunPtr WSARecvMsgFn)
 
--- | The calls return at once: overlapped, or on a non-blocking socket.
+-- | The calls return immediately, because they are overlapped or the
+--   socket is non-blocking.
 foreign import ccall unsafe "dynamic"
     mkSendMsgUnsafe :: FunPtr WSASendMsgFn -> WSASendMsgFn
 

@@ -106,7 +106,7 @@ fdCloexec :: CInt
 fdCloexec = #const FD_CLOEXEC
 oNonBlock :: CInt
 oNonBlock = #const O_NONBLOCK
--- | MSG_CMSG_CLOEXEC, or 0 where recvmsg has no such flag, as on macOS.
+-- | MSG_CMSG_CLOEXEC, or 0 where recvmsg has no such flag (e.g. macOS).
 msgCmsgCloexec :: CInt
 # if defined(MSG_CMSG_CLOEXEC)
 msgCmsgCloexec = #const MSG_CMSG_CLOEXEC

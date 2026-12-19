@@ -5,15 +5,15 @@
 On Windows, network now supports only WinIO version 2 (GHC 9.12.5 or
 later in 9.12, or 9.14.2 or later): link executables with
 `-with-rtsopts=--io-manager=native`.  With No IO Manager (before WinIO,
-`--io-manager=posix`), use network 3.2.  Sockets are non-blocking, as on
-POSIX, and a stream reset is raised as an error rather than taken for the
-end of the stream.
+`--io-manager=posix`), use network 3.2.  Sockets are non-blocking, like on
+POSIX.  A stream reset is raised as an error rather than taken for the end
+of the stream.
 
-getAddrInfo raises EAI_AGAIN, which glibc returns when it is offline, as
-ResourceExhausted rather than NoSuchThing: code which catches its errors
-with isDoesNotExistError no longer catches this one.  EAI_SYSTEM is raised
-as its errno.  The messages of the codes which network names are glibc's
-English on every OS, Windows included, rather than gai_strerror's.
+getAddrInfo raises EAI_AGAIN as ResourceExhausted, not NoSuchThing.
+glibc returns EAI_AGAIN when the host is offline.  isDoesNotExistError no
+longer catches this error.  EAI_SYSTEM is raised as its errno.  The codes
+which network names have glibc's English messages on every OS, including
+Windows, instead of the messages of gai_strerror.
 
 * Basic support for WinIO
   [#509](https://github.com/haskell/network/pull/509)
@@ -57,7 +57,7 @@ English on every OS, Windows included, rather than gai_strerror's.
   connection the peer gave up on.
   [#631](https://github.com/haskell/network/pull/631)
 * On Windows, a datagram socket hears an ICMP unreachable which a send
-  of its own caused only once it is connected, as on POSIX.  Winsock
+  of its own caused only once it is connected, like on POSIX.  Winsock
   reports it to every datagram socket, so one reply bouncing off a
   client which had gone ended a server's receive loop; socket turns that
   off and connect turns it back on.

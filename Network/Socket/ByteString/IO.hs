@@ -315,7 +315,7 @@ recvFrom sock nbytes =
 -- | 'recv' which the caller can give up on.  Whichever settles first
 --   decides: 'Left' when the 'STM' action fires, 'Right' when data
 --   arrives.  Data already waiting is taken without blocking at all and
---   so wins over a caller which has given up, as a completed operation
+--   so wins over a caller which has given up, like a completed operation
 --   does in 'Network.Socket.withReadable'; the give-up is read there
 --   and nowhere else.
 --
@@ -409,8 +409,8 @@ sendMsgWith s addr bss cmsgs flags giveUp =
     withWritable s giveUp $ sendMsg s addr bss cmsgs flags
 
 -- | Receive data from the socket using recvmsg(2).
---   Descriptors received in control messages are close-on-exec, as the
---   sockets network creates are (atomically where @MSG_CMSG_CLOEXEC@ exists,
+--   Descriptors received in control messages are close-on-exec, like the
+--   sockets network creates (atomically where @MSG_CMSG_CLOEXEC@ exists,
 --   right after the receive elsewhere, such as on macOS).
 recvMsg
     :: Socket

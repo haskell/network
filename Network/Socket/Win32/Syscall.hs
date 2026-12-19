@@ -59,8 +59,8 @@ acceptFdNoWait fd sa sz = with (fromIntegral sz) $ \ptr_len -> do
             return $ Just (new_fd, fromIntegral len)
 
 -- | Associating a socket with the I/O manager, skipping the completion
---   port for an operation that finishes at once, and making it
---   non-blocking, as on POSIX.
+--   port for an operation that finishes immediately, and making it
+--   non-blocking like on POSIX.
 --   A failure of @SetFileCompletionNotificationModes@ is a Win32 error, not
 --   a Winsock one: raised with its message by 'failIfFalse_'.
 associateSocket :: String -> CSocket -> IO ()

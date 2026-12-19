@@ -84,19 +84,20 @@ data Drained
     deriving (Eq, Show)
 
 -- | 'gracefulClose' which the caller gives up on through an 'STM'
---   action rather than a timeout: 'Left' when it did, as in
---   'recvBufWith'.  Either way, the socket is closed at the end.  A
---   deadline is a 'registerDelay'; a server can also cut short the
---   oldest of its pending closes by writing a 'TVar'.  A give-up which
---   has already fired ends the wait at once, even if the FIN is there.
---   'registerDelay' needs @-threaded@, as does the give-up on Windows.
+--   action rather than a timeout.  It returns 'Left' when the caller
+--   gave up, like 'recvBufWith'.  Either way, the socket is closed at
+--   the end.  For a deadline, use 'registerDelay'.  A server can also
+--   cut short the oldest of its pending closes by writing a 'TVar'.  If
+--   the give-up has already fired, the wait ends immediately, even if
+--   the FIN has arrived.  'registerDelay' needs @-threaded@.  The
+--   give-up on Windows needs it too.
 --
 --   @since 4.0.0.0
 gracefulCloseWith :: Socket -> STM a -> IO (Either a Drained)
 gracefulCloseWith = gracefulCloseWithBy close
 
--- | 'gracefulCloseWith' which ends with 'unsafeClose', as
---   'unsafeGracefulClose' does.
+-- | 'gracefulCloseWith' which ends with 'unsafeClose', like
+--   'unsafeGracefulClose'.
 --
 --   @since 4.0.0.0
 unsafeGracefulCloseWith :: Socket -> STM a -> IO (Either a Drained)

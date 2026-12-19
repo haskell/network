@@ -256,8 +256,8 @@ isClosedWinsockError _ = False
 --   Two which are not here:
 --
 --   * Running out of descriptors (@EMFILE@, @ENFILE@) is about the process,
---     not about one connection, and retrying at once spins: the listening
---     socket stays readable.  'System.IO.Error.isFullError' names it, and a
+--     not about one connection, and retrying immediately spins, because the
+--     listening socket stays readable.  'System.IO.Error.isFullError' names it, and a
 --     caller which retries it should wait first.
 --
 --   * @EOPNOTSUPP@ is on accept(2)'s list and is left off this one on

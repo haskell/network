@@ -72,7 +72,7 @@ getWSErrorDescr(int err)
 
 /* A completion status as a Winsock code.  For an operation which completed
    through the port, GHC 9.12 hands over the NTSTATUS and GHC 9.14.2 and later
-   its Win32 error; one which failed at once comes with its Winsock code. */
+   its Win32 error; one which failed immediately comes with its Winsock code. */
 int
 hsnet_winsock_code(unsigned long st)
 {

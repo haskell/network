@@ -35,7 +35,7 @@ getCloseOnExec = P.getCloseOnExec
 
 -- | Get the nonblocking flag.
 --   On Windows, this function always returns 'True': every socket is put
---   in non-blocking mode, as on POSIX.
+--   in non-blocking mode, like on POSIX.
 --
 --   Since 2.7.0.0.
 getNonBlock :: CSocket -> IO Bool

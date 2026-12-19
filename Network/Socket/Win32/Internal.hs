@@ -108,10 +108,11 @@ winsockErrorString rc = do
         else peekCString pstr
 
 -- | Running an overlapped operation on the socket, which the start action
---   begins and reports as @WSASend@ and friends do.  A failure comes back
---   as a value rather than thrown by the I/O manager, which knows no
---   Winsock codes, and is raised as other socket errors are,
---   unless the last argument turns it into a result.
+--   begins and reports like @WSASend@ and friends.  A failure comes
+--   back as a value rather than thrown by the I/O manager, because the
+--   I/O manager knows no Winsock codes.  The failure is raised like
+--   other socket errors, unless the last argument turns it into a
+--   result.
 withOverlappedSocket
     :: String
     -> CSocket
@@ -127,7 +128,7 @@ withOverlappedSocket name fd start result = do
         Mgr.IOFailed e -> throwSocketErrorCode name (maybe 0 fromIntegral e)
   where
     -- An overlapped socket queues a completion packet even when the call
-    -- succeeds at once, so the I/O manager resolves that case too.
+    -- succeeds immediately, so the I/O manager resolves that case too.
     startCB ov = do
         ret <- start ov
         if ret == 0
@@ -145,7 +146,7 @@ withOverlappedSocket name fd start result = do
 
 -- The completion status as a Winsock code: an NTSTATUS (GHC 9.12) or a Win32
 -- error (GHC 9.14.2 and later) when the operation completed through the port,
--- a Winsock code when it failed at once.
+-- a Winsock code when it failed immediately.
 foreign import ccall unsafe "hsnet_winsock_code"
     c_winsock_code :: Word32 -> CInt
 

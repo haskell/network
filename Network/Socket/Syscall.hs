@@ -26,8 +26,8 @@ import qualified Network.Socket.Posix.Syscall as P
 #endif
 
 -- ----------------------------------------------------------------------------
--- On Windows, as on POSIX, sockets are non-blocking, and a call which would
--- block waits for readiness: through an AFD poll on the I/O manager's
+-- Sockets are non-blocking on Windows, like on POSIX.  A call which would
+-- block waits for readiness through an AFD poll on the I/O manager's
 -- completion port, which needs WinIO.
 
 -----------------------------------------------------------------------------

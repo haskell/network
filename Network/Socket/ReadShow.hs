@@ -40,7 +40,7 @@ lookBetween ps = \case
 -- on first match
 --
 -- Depending on how this is used, may not actually be a true bijection over
--- the partial types, as no overlap-checking is currently implemented. If
+-- the partial types, because no overlap-checking is currently implemented. If
 -- overlaps are unavoidable, the canonical short-circuit pair should appear
 -- first to avoid round-trip inconsistencies.
 type Bijection a b = [Pair a b]

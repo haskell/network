@@ -126,8 +126,8 @@ recvBuf s ptr nbytes = withFdSocket s $ \sock ->
 
 recvBufNoWaitOr :: IO CInt -> Socket -> Ptr Word8 -> Int -> IO Int
 recvBufNoWaitOr onError s ptr nbytes = withFdSocket s $ \fd -> do
-    -- The socket is non-blocking, as on POSIX, so recv tells the end of
-    -- the data (0) from nothing to read yet (WSAEWOULDBLOCK).
+    -- The socket is non-blocking, like on POSIX.  So recv tells the end
+    -- of the data (0) from nothing to read yet (WSAEWOULDBLOCK).
     n <- c_recv fd (castPtr ptr) (fromIntegral nbytes) 0 {-flags-}
     r <-
         if n /= -1

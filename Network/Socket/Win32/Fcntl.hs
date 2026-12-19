@@ -20,6 +20,6 @@ setCloseOnExecIfNeeded _ = return ()
 getCloseOnExec :: CSocket -> IO Bool
 getCloseOnExec _ = return False
 
--- Every socket is non-blocking, as on POSIX.
+-- Every socket is non-blocking, like on POSIX.
 getNonBlock :: CSocket -> IO Bool
 getNonBlock _ = return True
