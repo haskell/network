@@ -20,23 +20,16 @@
 
 module Network.Socket.Internal
     (
-    -- * Socket error functions
+    -- * Throwing socket errors
       throwSocketError
     , throwSocketErrorCode
-#if defined(mingw32_HOST_OS)
-    , P.c_getLastError
-    , P.winsockErrorString
-#endif
 
     -- * Guards for socket operations that may fail
     , throwSocketErrorIfMinus1_
     , throwSocketErrorIfMinus1Retry
     , throwSocketErrorIfMinus1Retry_
     , throwSocketErrorIfMinus1RetryMayBlock
-#if defined(mingw32_HOST_OS)
-    , P.throwSocketErrorIfMinus1ButRetry
-#endif
-    , annotateIOException
+
     -- ** Guards that wait and retry if the operation would block
     -- | These guards are based on 'throwSocketErrorIfMinus1RetryMayBlock'.
     -- They wait for socket readiness if the action fails with @EWOULDBLOCK@
@@ -46,6 +39,16 @@ module Network.Socket.Internal
     , throwSocketErrorWaitWrite
     , waitReadSocket
     , waitWriteSocket
+
+    -- * Annotating errors
+    , annotateIOException
+
+#if defined(mingw32_HOST_OS)
+    -- * Windows only
+    , P.c_getLastError
+    , P.winsockErrorString
+    , P.throwSocketErrorIfMinus1ButRetry
+#endif
 
     -- * Initialization
     , withSocketsDo
@@ -69,67 +72,8 @@ import qualified Network.Socket.Win32.Internal as P
 import qualified Network.Socket.Posix.Internal as P
 #endif
 
--- | Run an action, appending the errno name, if any, and the given
---   annotation to the description of an 'IOException' it throws.
---
---   @since 4.0.0.0
-annotateIOException :: IO a -> String -> IO a
-annotateIOException io anno = modifyIOError f io
-  where
-    f ioe = ioe { ioe_description = ioe_description ioe ++ " " ++ errname ++ anno }
-      where
-         errname = case ioe_errno ioe of
-           Nothing -> ""
-           Just n -> "[" ++ showErrno n ++ "] "
-
-showErrno :: CInt -> String
-showErrno n = case lookup (C.Errno n) errnoNames of
-  Nothing -> show n
-  Just name -> name
-
-errnoNames :: [(C.Errno, String)]
-errnoNames = [
-    (C.eACCES,          "EACCES")
-  , (C.eADDRINUSE,      "EADDRINUSE")
-  , (C.eADDRNOTAVAIL,   "EADDRNOTAVAIL")
-  , (C.eAFNOSUPPORT,    "EAFNOSUPPORT")
-  , (C.eAGAIN,          "EAGAIN")
-  , (C.eBADF,           "EBADF")
-  , (C.eCONNABORTED,    "ECONNABORTED")
-  , (C.eCONNRESET,      "ECONNRESET")
-  , (C.eDESTADDRREQ,    "EDESTADDRREQ")
-  , (C.eEXIST,          "EEXIST")
-  , (C.eFAULT,          "EFAULT")
-  , (C.eINTR,           "EINTR")
-  , (C.eINVAL,          "EINVAL")
-  , (C.eIO,             "EIO")
-  , (C.eISCONN,         "EISCONN")
-  , (C.eISDIR,          "EISDIR")
-  , (C.eLOOP,           "ELOOP")
-  , (C.eMFILE,          "EMFILE")
-  , (C.eMSGSIZE,        "EMSGSIZE")
-  , (C.eNAMETOOLONG,    "ENAMETOOLONG")
-  , (C.eNETDOWN,        "ENETDOWN")
-  , (C.eNETUNREACH,     "ENETUNREACH")
-  , (C.eMFILE,          "EMFILE")
-  , (C.eNFILE,          "ENFILE")
-  , (C.eNOBUFS,         "ENOBUFS")
-  , (C.eNOENT,          "ENOENT")
-  , (C.eNOMEM,          "ENOMEM")
-  , (C.eNOTCONN,        "ENOTCONN")
-  , (C.eNOTDIR,         "ENOTDIR")
-  , (C.eNOTSOCK,        "ENOTSOCK")
-  , (C.eOPNOTSUPP,      "EOPNOTSUPP")
-  , (C.ePIPE,           "EPIPE")
-  , (C.ePROTONOSUPPORT, "EPROTONOSUPPORT")
-  , (C.ePROTOTYPE,      "EPROTOTYPE")
-  , (C.eROFS,           "EROFS")
-  , (C.eTIMEDOUT,       "ETIMEDOUT")
-  , (C.eWOULDBLOCK,     "EWOULDBLOCK")
-  ]
-
 -- ---------------------------------------------------------------------
--- Guards for socket operations that may fail
+-- Throwing socket errors
 
 -- | Throw an 'IOError' corresponding to the current socket error.
 throwSocketError :: String  -- ^ textual description of the error location
@@ -143,6 +87,9 @@ throwSocketError = P.throwSocketError
 -- the errno of the same name has elsewhere.
 throwSocketErrorCode :: String -> CInt -> IO a
 throwSocketErrorCode = P.throwSocketErrorCode
+
+-- ---------------------------------------------------------------------
+-- Guards for socket operations that may fail
 
 -- | Throw an 'IOError' corresponding to the current socket error if
 -- the IO action returns a result of @-1@.  Discards the result of the
@@ -194,6 +141,7 @@ throwSocketErrorIfMinus1RetryMayBlock = P.throwSocketErrorIfMinus1RetryMayBlock
 {-# INLINE throwSocketErrorIfMinus1RetryMayBlock #-}
 
 -- ---------------------------------------------------------------------
+-- Guards that wait and retry if the operation would block
 
 -- | Like 'throwSocketErrorIfMinus1Retry', but if the action fails with
 -- @EWOULDBLOCK@ or similar, wait for the socket to be read-ready,
@@ -225,23 +173,76 @@ waitReadSocket, waitWriteSocket :: Socket -> CSocket -> IO ()
 waitReadSocket = P.waitReadSocket
 waitWriteSocket = P.waitWriteSocket
 
--- ---------------------------------------------------------------------------
--- WinSock support
+-- ---------------------------------------------------------------------
+-- Annotating errors
 
-{-| With older versions of the @network@ library (version 2.6.0.2 or earlier)
-on Windows operating systems,
-the networking subsystem must be initialised using 'withSocketsDo' before
-any networking operations can be used. eg.
+-- | Run an action, appending the errno name, if any, and the given
+--   annotation to the description of an 'IOException' it throws.
+--
+--   @since 4.0.0.0
+annotateIOException :: IO a -> String -> IO a
+annotateIOException io anno = modifyIOError f io
+  where
+    f ioe = ioe { ioe_description = ioe_description ioe ++ " " ++ errname ++ anno }
+      where
+         errname = case ioe_errno ioe of
+           Nothing -> ""
+           Just n -> "[" ++ showErrno n ++ "] "
 
-> main = withSocketsDo $ do {...}
+showErrno :: CInt -> String
+showErrno n = case lookup (C.Errno n) errnoNames of
+  Nothing -> show n
+  Just name -> name
 
-It is fine to nest calls to 'withSocketsDo', and to perform networking operations
-after 'withSocketsDo' has returned.
+errnoNames :: [(C.Errno, String)]
+errnoNames = [
+    (C.eACCES,          "EACCES")
+  , (C.eADDRINUSE,      "EADDRINUSE")
+  , (C.eADDRNOTAVAIL,   "EADDRNOTAVAIL")
+  , (C.eAFNOSUPPORT,    "EAFNOSUPPORT")
+  , (C.eAGAIN,          "EAGAIN")
+  , (C.eBADF,           "EBADF")
+  , (C.eCONNABORTED,    "ECONNABORTED")
+  , (C.eCONNRESET,      "ECONNRESET")
+  , (C.eDESTADDRREQ,    "EDESTADDRREQ")
+  , (C.eEXIST,          "EEXIST")
+  , (C.eFAULT,          "EFAULT")
+  , (C.eINTR,           "EINTR")
+  , (C.eINVAL,          "EINVAL")
+  , (C.eIO,             "EIO")
+  , (C.eISCONN,         "EISCONN")
+  , (C.eISDIR,          "EISDIR")
+  , (C.eLOOP,           "ELOOP")
+  , (C.eMFILE,          "EMFILE")
+  , (C.eMSGSIZE,        "EMSGSIZE")
+  , (C.eNAMETOOLONG,    "ENAMETOOLONG")
+  , (C.eNETDOWN,        "ENETDOWN")
+  , (C.eNETUNREACH,     "ENETUNREACH")
+  , (C.eNFILE,          "ENFILE")
+  , (C.eNOBUFS,         "ENOBUFS")
+  , (C.eNOENT,          "ENOENT")
+  , (C.eNOMEM,          "ENOMEM")
+  , (C.eNOTCONN,        "ENOTCONN")
+  , (C.eNOTDIR,         "ENOTDIR")
+  , (C.eNOTSOCK,        "ENOTSOCK")
+  , (C.eOPNOTSUPP,      "EOPNOTSUPP")
+  , (C.ePIPE,           "EPIPE")
+  , (C.ePROTONOSUPPORT, "EPROTONOSUPPORT")
+  , (C.ePROTOTYPE,      "EPROTOTYPE")
+  , (C.eROFS,           "EROFS")
+  , (C.eTIMEDOUT,       "ETIMEDOUT")
+  , (C.eWOULDBLOCK,     "EWOULDBLOCK")
+  ]
 
-'withSocketsDo' is not necessary for the current network library.
-However, for compatibility with older versions on Windows, it is good practice
-to always call 'withSocketsDo' (it's very cheap).
--}
+-- ---------------------------------------------------------------------
+-- Initialization
+
+-- | Prepare the networking subsystem and run the action.  On Windows it
+-- initializes Winsock, once; elsewhere it does nothing.  The functions
+-- of this library which need it call it themselves, so applications do
+-- not have to, but calling it is harmless and cheap.
+--
+-- > main = withSocketsDo $ do {...}
 withSocketsDo :: IO a -> IO a
 withSocketsDo = P.withSocketsDo
 {-# INLINE withSocketsDo #-}
