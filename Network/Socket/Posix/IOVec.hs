@@ -9,9 +9,8 @@ module Network.Socket.Posix.IOVec
 
 import Foreign.Marshal.Array (allocaArray)
 
+import Network.Socket.Cbits (iovMax, size_iovec, off_iovec_base, off_iovec_len)
 import Network.Socket.Imports
-
-#include "HsNet.h"
 
 data IOVec = IOVec
     { iovBase :: Ptr Word8
@@ -19,21 +18,17 @@ data IOVec = IOVec
     }
 
 instance Storable IOVec where
-  sizeOf    ~_ = (#const sizeof(struct iovec))
+  sizeOf    ~_ = size_iovec
   alignment ~_ = alignment (0 :: CInt)
 
   peek p = do
-    base <- (#peek struct iovec, iov_base) p
-    len  <- (#peek struct iovec, iov_len)  p
+    base <- peekByteOff p off_iovec_base
+    len  <- peekByteOff p off_iovec_len
     return $ IOVec base len
 
   poke p iov = do
-    (#poke struct iovec, iov_base) p (iovBase iov)
-    (#poke struct iovec, iov_len)  p (iovLen  iov)
-
--- | The most IOVec one writev or sendmsg takes.
-iovMax :: Int
-iovMax = #const IOV_MAX
+    pokeByteOff p off_iovec_base (iovBase iov)
+    pokeByteOff p off_iovec_len  (iovLen  iov)
 
 -- | @withIOVec cs f@ executes the computation @f@, passing as argument a pair
 -- consisting of a pointer to a temporarily allocated array of pointers to

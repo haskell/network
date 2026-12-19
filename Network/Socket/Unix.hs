@@ -1,8 +1,7 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 
-#include "HsNet.h"
-##include "HsNetDef.h"
+#include "HsNetDef.h"
 
 module Network.Socket.Unix (
     isUnixDomainSocketAvailable
@@ -37,6 +36,7 @@ import Foreign.Marshal.Alloc (alloca)
 #endif
 
 #ifdef HAVE_STRUCT_UCRED_SO_PEERCRED
+import Network.Socket.Cbits (c_SOL_SOCKET, c_SO_PEERCRED, size_ucred, off_ucred_pid, off_ucred_uid, off_ucred_gid)
 import Network.Socket.Options
 #endif
 
@@ -78,19 +78,19 @@ getPeerCredential _ = return (Nothing, Nothing, Nothing)
 getPeerCred :: Socket -> IO (CUInt, CUInt, CUInt)
 #ifdef HAVE_STRUCT_UCRED_SO_PEERCRED
 getPeerCred s = do
-    let opt = SockOpt (#const SOL_SOCKET) (#const SO_PEERCRED)
+    let opt = SockOpt c_SOL_SOCKET c_SO_PEERCRED
     PeerCred cred <- getSockOpt s opt
     return cred
 
 newtype PeerCred = PeerCred (CUInt, CUInt, CUInt)
 instance Storable PeerCred where
-    sizeOf    ~_ = (#const sizeof(struct ucred))
+    sizeOf    ~_ = size_ucred
     alignment ~_ = alignment (0 :: CInt)
     poke _ _ = return ()
     peek p = do
-        pid <- (#peek struct ucred, pid) p
-        uid <- (#peek struct ucred, uid) p
-        gid <- (#peek struct ucred, gid) p
+        pid <- peekByteOff p off_ucred_pid
+        uid <- peekByteOff p off_ucred_uid
+        gid <- peekByteOff p off_ucred_gid
         return $ PeerCred (pid, uid, gid)
 #else
 getPeerCred _ = return (0, 0, 0)

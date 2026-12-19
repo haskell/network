@@ -1,8 +1,7 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE RecordWildCards #-}
 
-#include "HsNet.h"
-##include "HsNetDef.h"
+#include "HsNetDef.h"
 
 module Network.Socket.Info where
 
@@ -18,6 +17,7 @@ import GHC.IO.Exception (IOErrorType(NoSuchThing))
 #endif
 import System.IO.Error (ioeSetErrorString, mkIOError)
 
+import Network.Socket.Cbits
 import Network.Socket.Imports
 import Network.Socket.Internal
 import Network.Socket.Syscall
@@ -81,30 +81,13 @@ data AddrInfoFlag =
 aiFlagMapping :: [(AddrInfoFlag, CInt)]
 
 aiFlagMapping =
-    [
-#ifdef AI_ADDRCONFIG
-     (AI_ADDRCONFIG, #const AI_ADDRCONFIG),
-#else
-     (AI_ADDRCONFIG, 0),
-#endif
-#ifdef AI_ALL
-     (AI_ALL, #const AI_ALL),
-#else
-     (AI_ALL, 0),
-#endif
-     (AI_CANONNAME, #const AI_CANONNAME),
-     (AI_NUMERICHOST, #const AI_NUMERICHOST),
-#ifdef AI_NUMERICSERV
-     (AI_NUMERICSERV, #const AI_NUMERICSERV),
-#else
-     (AI_NUMERICSERV, 0),
-#endif
-     (AI_PASSIVE, #const AI_PASSIVE),
-#ifdef AI_V4MAPPED
-     (AI_V4MAPPED, #const AI_V4MAPPED)
-#else
-     (AI_V4MAPPED, 0)
-#endif
+    [ (AI_ADDRCONFIG, c_AI_ADDRCONFIG)
+    , (AI_ALL, c_AI_ALL)
+    , (AI_CANONNAME, c_AI_CANONNAME)
+    , (AI_NUMERICHOST, c_AI_NUMERICHOST)
+    , (AI_NUMERICSERV, c_AI_NUMERICSERV)
+    , (AI_PASSIVE, c_AI_PASSIVE)
+    , (AI_V4MAPPED, c_AI_V4MAPPED)
     ]
 
 -- | Indicate whether the given 'AddrInfoFlag' will have any effect on
@@ -135,16 +118,16 @@ data AddrInfo = AddrInfo {
   } deriving (Eq, Show)
 
 instance Storable AddrInfo where
-    sizeOf    ~_ = #const sizeof(struct addrinfo)
+    sizeOf    ~_ = size_addrinfo
     alignment ~_ = alignment (0 :: CInt)
 
     peek p = do
-        ai_flags <- (#peek struct addrinfo, ai_flags) p
-        ai_family <- (#peek struct addrinfo, ai_family) p
-        ai_socktype <- (#peek struct addrinfo, ai_socktype) p
-        ai_protocol <- (#peek struct addrinfo, ai_protocol) p
-        ai_addr <- (#peek struct addrinfo, ai_addr) p >>= peekSockAddr
-        ai_canonname_ptr <- (#peek struct addrinfo, ai_canonname) p
+        ai_flags <- peekByteOff p off_addrinfo_flags
+        ai_family <- peekByteOff p off_addrinfo_family
+        ai_socktype <- peekByteOff p off_addrinfo_socktype
+        ai_protocol <- peekByteOff p off_addrinfo_protocol
+        ai_addr <- peekByteOff p off_addrinfo_addr >>= peekSockAddr
+        ai_canonname_ptr <- peekByteOff p off_addrinfo_canonname
 
         ai_canonname <- if ai_canonname_ptr == nullPtr
                         then return Nothing
@@ -162,17 +145,17 @@ instance Storable AddrInfo where
     poke p (AddrInfo flags family sockType protocol _ _) = do
         let c_stype = packSocketType sockType
 
-        (#poke struct addrinfo, ai_flags) p (packBits aiFlagMapping flags)
-        (#poke struct addrinfo, ai_family) p (packFamily family)
-        (#poke struct addrinfo, ai_socktype) p c_stype
-        (#poke struct addrinfo, ai_protocol) p protocol
+        pokeByteOff p off_addrinfo_flags (packBits aiFlagMapping flags)
+        pokeByteOff p off_addrinfo_family (packFamily family)
+        pokeByteOff p off_addrinfo_socktype c_stype
+        pokeByteOff p off_addrinfo_protocol protocol
 
         -- stuff below is probably not needed, but let's zero it for safety
 
-        (#poke struct addrinfo, ai_addrlen) p (0::CSize)
-        (#poke struct addrinfo, ai_addr) p nullPtr
-        (#poke struct addrinfo, ai_canonname) p nullPtr
-        (#poke struct addrinfo, ai_next) p nullPtr
+        pokeByteOff p off_addrinfo_addrlen (0::CSize)
+        pokeByteOff p off_addrinfo_addr nullPtr
+        pokeByteOff p off_addrinfo_canonname nullPtr
+        pokeByteOff p off_addrinfo_next nullPtr
 
 -- | Flags that control the querying behaviour of 'getNameInfo'.
 --   For more information, see <https://tools.ietf.org/html/rfc3493#page-30>
@@ -200,11 +183,11 @@ data NameInfoFlag =
 
 niFlagMapping :: [(NameInfoFlag, CInt)]
 
-niFlagMapping = [(NI_DGRAM, #const NI_DGRAM),
-                 (NI_NAMEREQD, #const NI_NAMEREQD),
-                 (NI_NOFQDN, #const NI_NOFQDN),
-                 (NI_NUMERICHOST, #const NI_NUMERICHOST),
-                 (NI_NUMERICSERV, #const NI_NUMERICSERV)]
+niFlagMapping = [(NI_DGRAM, c_NI_DGRAM),
+                 (NI_NAMEREQD, c_NI_NAMEREQD),
+                 (NI_NOFQDN, c_NI_NOFQDN),
+                 (NI_NUMERICHOST, c_NI_NUMERICHOST),
+                 (NI_NUMERICSERV, c_NI_NUMERICSERV)]
 
 -- | Default hints for address lookup with 'getAddrInfo'.
 --
@@ -344,7 +327,7 @@ followAddrInfo ptr_ai
     | ptr_ai == nullPtr = ioError $ mkIOError NoSuchThing "getaddrinfo must return at least one addrinfo" Nothing Nothing
     | otherwise = do
         a <- peek ptr_ai
-        ptr <- (# peek struct addrinfo, ai_next) ptr_ai
+        ptr <- peekByteOff ptr_ai off_addrinfo_next
         (a :|) <$> go ptr
   where
     go :: Ptr AddrInfo -> IO [AddrInfo]
@@ -352,7 +335,7 @@ followAddrInfo ptr_ai
       | ptr == nullPtr = return []
       | otherwise = do
             a' <- peek ptr
-            ptr' <- (# peek struct addrinfo, ai_next) ptr
+            ptr' <- peekByteOff ptr off_addrinfo_next
             as' <- go ptr'
             return (a':as')
 
@@ -418,8 +401,8 @@ getNameInfo
 getNameInfo flags doHost doService addr = alloc getnameinfo
   where
     alloc body = withSocketsDo $
-        withCStringIf doHost (# const NI_MAXHOST)        $ \c_hostlen c_host ->
-            withCStringIf doService (# const NI_MAXSERV) $ \c_servlen c_serv ->
+        withCStringIf doHost c_NI_MAXHOST        $ \c_hostlen c_host ->
+            withCStringIf doService c_NI_MAXSERV $ \c_servlen c_serv ->
                 withSockAddr addr                        $ \ptr_addr sz ->
                   body c_hostlen c_host c_servlen c_serv ptr_addr sz
     getnameinfo c_hostlen c_host c_servlen c_serv ptr_addr sz = do

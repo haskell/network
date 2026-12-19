@@ -6,10 +6,9 @@ module Network.Socket.Win32.WSABuf
     , withWSABuf
     ) where
 
-#include "HsNet.h"
-
 import Foreign.Marshal.Array (allocaArray)
 
+import Network.Socket.Cbits (size_wsabuf, align_wsabuf, off_wsabuf_buf, off_wsabuf_len)
 import Network.Socket.Imports
 
 type ULONG = Word32
@@ -20,17 +19,17 @@ data WSABuf = WSABuf
     }
 
 instance Storable WSABuf where
-  sizeOf    ~_ = #{size WSABUF}
-  alignment ~_ = #alignment WSABUF
+  sizeOf    ~_ = size_wsabuf
+  alignment ~_ = align_wsabuf
 
   peek p = do
-    base <- (#peek WSABUF, buf) p
-    len  <- (#peek WSABUF, len)  p
+    base <- peekByteOff p off_wsabuf_buf
+    len  <- peekByteOff p off_wsabuf_len
     return $ WSABuf base len
 
   poke p iov = do
-    (#poke WSABUF, buf) p (wsaBufPtr iov)
-    (#poke WSABUF, len) p (wsaBufLen iov)
+    pokeByteOff p off_wsabuf_buf (wsaBufPtr iov)
+    pokeByteOff p off_wsabuf_len (wsaBufLen iov)
 
 -- | @withWSABuf cs f@ executes the computation @f@, passing as argument a pair
 -- consisting of a pointer to a temporarily allocated array of pointers to

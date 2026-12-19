@@ -1,10 +1,7 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 
-##include "HsNetDef.h"
-#  include "winsock2.h"
-#  include "windows.h"
-#  include "mswsock.h"
+#include "HsNetDef.h"
 
 module Network.Socket.Win32.Buffer (
     sendBufTo
@@ -24,6 +21,7 @@ import Network.Socket.Win32.Load
 import Network.Socket.Win32.MsgHdr
 import Network.Socket.Win32.WSABuf
 
+import Network.Socket.Cbits
 import Network.Socket.Imports
 import Network.Socket.Name
 import Network.Socket.Types
@@ -38,15 +36,15 @@ type LPDWORD = Ptr DWORD
 --   is the end of the data.
 recvResult :: Int -> CInt -> Maybe Int
 recvResult size rc
-    | rc == #{const WSAEMSGSIZE} = Just size
+    | rc == wsaEMSGSIZE = Just size
     | rc `elem` eofs = Just 0
     | otherwise = Nothing
   where
     eofs =
-        [ #{const WSAECONNABORTED}, #{const WSAESHUTDOWN}, #{const WSAEDISCON}
-        , #{const ERROR_HANDLE_EOF}, #{const ERROR_BROKEN_PIPE}
-        , #{const ERROR_NO_MORE_ITEMS}, #{const ERROR_OPERATION_ABORTED}
-        , #{const ERROR_IO_INCOMPLETE} ]
+        [ wsaECONNABORTED, wsaESHUTDOWN, wsaEDISCON
+        , errHANDLE_EOF, errBROKEN_PIPE
+        , errNO_MORE_ITEMS, errOPERATION_ABORTED
+        , errIO_INCOMPLETE ]
 
 -- | A failed send is always raised.
 sendResult :: CInt -> Maybe Int
@@ -103,7 +101,7 @@ recvBufNoWaitOr onError s ptr nbytes = withFdSocket s $ \fd -> do
     n <- c_recv fd (castPtr ptr) (fromIntegral nbytes) 0{-flags-}
     r <- if n /= -1 then return n else do
         err <- c_WSAGetLastError
-        if err == #{const WSAEWOULDBLOCK} || err == #{const WSAEINPROGRESS}
+        if err == wsaEWOULDBLOCK || err == wsaEINPROGRESS
             then return (-1)
             else onError
     return $ fromIntegral r
@@ -167,7 +165,7 @@ recvBufMsg s bufsizs clen flags = do
             let flags' = MsgFlag $ fromIntegral (msgFlags hdr)
             -- If the control buffer was truncated (MSG_CTRUNC), the
             -- control data may be invalid and parsing could segfault.
-            cmsgs <- if msgCtrl hdr == nullPtr || (msgFlags hdr .&. #{const MSG_CTRUNC}) /= 0
+            cmsgs <- if msgCtrl hdr == nullPtr || (msgFlags hdr .&. fromIntegral C_MSG_CTRUNC) /= 0
                      then return []
                      else parseCmsgs msgHdrPtr
 
@@ -190,9 +188,9 @@ foreign import CALLCONV unsafe "WSARecvFrom"
 clearCtrlOnTruncation :: Ptr (MsgHdr sa) -> CInt -> IO ()
 clearCtrlOnTruncation msgHdrPtr ret = when (ret == -1) $ do
     err <- c_WSAGetLastError
-    when (err == #{const WSAEMSGSIZE}) $ do
-        (#poke WSAMSG, Control.len) msgHdrPtr (0 :: Word32)
-        (#poke WSAMSG, Control.buf) msgHdrPtr (nullPtr :: Ptr Word8)
+    when (err == wsaEMSGSIZE) $ do
+        pokeByteOff msgHdrPtr off_wsamsg_control_len (0 :: Word32)
+        pokeByteOff msgHdrPtr off_wsamsg_control_buf (nullPtr :: Ptr Word8)
 
 sendBufMsgWinIO :: CSocket -> Ptr (MsgHdr sa) -> CInt -> IO CInt
 sendBufMsgWinIO fd msgHdrPtr cflags = do
