@@ -90,6 +90,7 @@ library
         Network.Socket.ByteString.IO
         Network.Socket.ByteString.Internal
         Network.Socket.Cbits
+        Network.Socket.Cmsg
         Network.Socket.Errno
         Network.Socket.Fcntl
         Network.Socket.Flag
@@ -126,7 +127,6 @@ library
         other-modules:
             Network.Socket.Posix.Buffer
             Network.Socket.Posix.ByteString
-            Network.Socket.Posix.Cmsg
             Network.Socket.Posix.Fcntl
             Network.Socket.Posix.Internal
             Network.Socket.Posix.Syscall
@@ -153,7 +153,6 @@ library
             Network.Socket.Win32.AfdPoll
             Network.Socket.Win32.Buffer
             Network.Socket.Win32.ByteString
-            Network.Socket.Win32.Cmsg
             Network.Socket.Win32.CmsgHdr
             Network.Socket.Win32.Fcntl
             Network.Socket.Win32.HostName

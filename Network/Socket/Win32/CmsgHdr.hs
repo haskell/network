@@ -19,9 +19,9 @@ import Network.Socket.Cbits (
     off_wsacmsghdr_type,
     size_wsacmsghdr,
  )
+import Network.Socket.Cmsg
 import Network.Socket.Imports
 import Network.Socket.Types
-import Network.Socket.Win32.Cmsg
 import Network.Socket.Win32.MsgHdr
 
 data CmsgHdr = CmsgHdr

@@ -24,18 +24,14 @@ import System.Directory (removeFile)
 import qualified System.IO.Error as E
 
 import qualified Network.Socket.Buffer as G
+import Network.Socket.Cmsg
 import Network.Socket.Flag
 import Network.Socket.Imports
 import Network.Socket.Internal
 import qualified Network.Socket.Name as G
 import qualified Network.Socket.Syscall as G
-import qualified Network.Socket.Wait as G
-#if !defined(mingw32_HOST_OS)
-import Network.Socket.Posix.Cmsg
-#else
-import Network.Socket.Win32.Cmsg
-#endif
 import Network.Socket.Types
+import qualified Network.Socket.Wait as G
 
 -- | Getting peer's 'SockAddr'.
 getPeerName :: Socket -> IO SockAddr
