@@ -697,6 +697,37 @@ c_NI_MAXHOST, c_NI_MAXSERV :: Int
 c_NI_MAXHOST = #const NI_MAXHOST
 c_NI_MAXSERV = #const NI_MAXSERV
 
+-- | getaddrinfo(3) and getnameinfo(3) codes.  Codes an OS lacks (only
+--   Windows lacks any) get values that no OS returns, each its own, so
+--   that they match nothing real.
+#ifndef EAI_ADDRFAMILY
+# define EAI_ADDRFAMILY (-2147483647)
+#endif
+#ifndef EAI_NODATA
+# define EAI_NODATA (-2147483646)
+#endif
+#ifndef EAI_OVERFLOW
+# define EAI_OVERFLOW (-2147483645)
+#endif
+#ifndef EAI_SYSTEM
+# define EAI_SYSTEM (-2147483644)
+#endif
+pattern C_EAI_ADDRFAMILY, C_EAI_AGAIN, C_EAI_BADFLAGS, C_EAI_FAIL, C_EAI_FAMILY,
+        C_EAI_MEMORY, C_EAI_NODATA, C_EAI_NONAME, C_EAI_OVERFLOW, C_EAI_SERVICE,
+        C_EAI_SOCKTYPE, C_EAI_SYSTEM :: CInt
+pattern C_EAI_ADDRFAMILY = #const EAI_ADDRFAMILY
+pattern C_EAI_AGAIN      = #const EAI_AGAIN
+pattern C_EAI_BADFLAGS   = #const EAI_BADFLAGS
+pattern C_EAI_FAIL       = #const EAI_FAIL
+pattern C_EAI_FAMILY     = #const EAI_FAMILY
+pattern C_EAI_MEMORY     = #const EAI_MEMORY
+pattern C_EAI_NODATA     = #const EAI_NODATA
+pattern C_EAI_NONAME     = #const EAI_NONAME
+pattern C_EAI_OVERFLOW   = #const EAI_OVERFLOW
+pattern C_EAI_SERVICE    = #const EAI_SERVICE
+pattern C_EAI_SOCKTYPE   = #const EAI_SOCKTYPE
+pattern C_EAI_SYSTEM     = #const EAI_SYSTEM
+
 size_addrinfo, off_addrinfo_flags, off_addrinfo_family, off_addrinfo_socktype, off_addrinfo_protocol, off_addrinfo_addrlen, off_addrinfo_addr, off_addrinfo_canonname, off_addrinfo_next :: Int
 size_addrinfo          = #const sizeof(struct addrinfo)
 off_addrinfo_flags     = #offset struct addrinfo, ai_flags
