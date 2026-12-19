@@ -240,3 +240,26 @@ foreign import ccall unsafe "connect"
     c_connect :: CSocket -> Ptr sa -> CInt {-CSockLen???-} -> IO CInt
 foreign import ccall unsafe "listen"
     c_listen :: CSocket -> CInt -> IO CInt
+
+-- | Socket is closed and a duplicated file descriptor is returned.
+--   The duplicated descriptor is no longer subject to the possibility
+--   of unexpectedly being closed if the socket is finalized. It is
+--   now the caller's responsibility to ultimately close the
+--   duplicated file descriptor.  If the duplication fails, an error is
+--   thrown and the socket is left open.
+socketToFd :: Socket -> IO CSocket
+socketToFd s = do
+    fd <- unsafeFdSocket s
+    fd2 <-
+        throwSocketErrorIfMinus1Retry "Network.Socket.socketToFd" $
+            c_dupSocket fd
+    close s
+    return fd2
+
+#if defined(mingw32_HOST_OS)
+foreign import ccall unsafe "wsaDuplicate"
+    c_dupSocket :: CSocket -> IO CSocket
+#else
+foreign import ccall unsafe "dup"
+    c_dupSocket :: CSocket -> IO CSocket
+#endif

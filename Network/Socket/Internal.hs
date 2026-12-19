@@ -2,6 +2,7 @@
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
 -----------------------------------------------------------------------------
+
 -- |
 -- Module      :  Network.Socket.Internal
 -- Copyright   :  (c) The University of Glasgow 2001
@@ -15,50 +16,40 @@
 -- Modules which extend the "Network.Socket" module will need to use
 -- this module while ideally most users will be able to make do with
 -- the public interface.
---
------------------------------------------------------------------------------
-
-module Network.Socket.Internal
-    (
+module Network.Socket.Internal (
     -- * Throwing socket errors
-      throwSocketError
-    , throwSocketErrorCode
+    throwSocketError,
+    throwSocketErrorCode,
 
     -- * Guards for socket operations that may fail
-    , throwSocketErrorIfMinus1_
-    , throwSocketErrorIfMinus1Retry
-    , throwSocketErrorIfMinus1Retry_
-    , throwSocketErrorIfMinus1RetryMayBlock
+    throwSocketErrorIfMinus1_,
+    throwSocketErrorIfMinus1Retry,
+    throwSocketErrorIfMinus1Retry_,
+    throwSocketErrorIfMinus1RetryMayBlock,
 
     -- ** Guards that wait and retry if the operation would block
+
     -- | These guards are based on 'throwSocketErrorIfMinus1RetryMayBlock'.
     -- They wait for socket readiness if the action fails with @EWOULDBLOCK@
     -- or similar.
-    , throwSocketErrorWaitRead
-    , throwSocketErrorWaitReadBut
-    , throwSocketErrorWaitWrite
-    , waitReadSocket
-    , waitWriteSocket
+    throwSocketErrorWaitRead,
+    throwSocketErrorWaitReadBut,
+    throwSocketErrorWaitWrite,
+    waitReadSocket,
+    waitWriteSocket,
 
     -- * Annotating errors
-    , annotateIOException
-
-#if defined(mingw32_HOST_OS)
-    -- * Windows only
-    , P.c_getLastError
-    , P.winsockErrorString
-    , P.throwSocketErrorIfMinus1ButRetry
-#endif
+    annotateIOException,
 
     -- * Initialization
-    , withSocketsDo
+    withSocketsDo,
 
     -- * Null socket address type
-    , NullSockAddr (..)
+    NullSockAddr (..),
 
     -- * Low-level helpers
-    , zeroMemory
-    ) where
+    zeroMemory,
+) where
 
 import Network.Socket.Errno
 import Network.Socket.Imports
@@ -73,8 +64,10 @@ import qualified Network.Socket.Posix.Internal as P
 -- Throwing socket errors
 
 -- | Throw an 'IOError' corresponding to the current socket error.
-throwSocketError :: String  -- ^ textual description of the error location
-                 -> IO a
+throwSocketError
+    :: String
+    -- ^ textual description of the error location
+    -> IO a
 throwSocketError = P.throwSocketError
 
 -- | Like 'throwSocketError', but the error code is supplied as an argument.
@@ -93,8 +86,10 @@ throwSocketErrorCode = P.throwSocketErrorCode
 -- IO action after error handling.
 throwSocketErrorIfMinus1_
     :: (Eq a, Num a)
-    => String  -- ^ textual description of the location
-    -> IO a    -- ^ the 'IO' operation to be executed
+    => String
+    -- ^ textual description of the location
+    -> IO a
+    -- ^ the 'IO' operation to be executed
     -> IO ()
 throwSocketErrorIfMinus1_ = P.throwSocketErrorIfMinus1_
 {-# INLINE throwSocketErrorIfMinus1_ #-}
@@ -104,8 +99,10 @@ throwSocketErrorIfMinus1_ = P.throwSocketErrorIfMinus1_
 -- interrupted operation.
 throwSocketErrorIfMinus1Retry
     :: (Eq a, Num a)
-    => String  -- ^ textual description of the location
-    -> IO a    -- ^ the 'IO' operation to be executed
+    => String
+    -- ^ textual description of the location
+    -> IO a
+    -- ^ the 'IO' operation to be executed
     -> IO a
 throwSocketErrorIfMinus1Retry = P.throwSocketErrorIfMinus1Retry
 {-# INLINE throwSocketErrorIfMinus1Retry #-}
@@ -116,8 +113,10 @@ throwSocketErrorIfMinus1Retry = P.throwSocketErrorIfMinus1Retry
 -- error handling.
 throwSocketErrorIfMinus1Retry_
     :: (Eq a, Num a)
-    => String  -- ^ textual description of the location
-    -> IO a    -- ^ the 'IO' operation to be executed
+    => String
+    -- ^ textual description of the location
+    -> IO a
+    -- ^ the 'IO' operation to be executed
     -> IO ()
 throwSocketErrorIfMinus1Retry_ loc m =
     void $ throwSocketErrorIfMinus1Retry loc m
@@ -129,10 +128,13 @@ throwSocketErrorIfMinus1Retry_ loc m =
 -- executes an alternative action before retrying in that case.
 throwSocketErrorIfMinus1RetryMayBlock
     :: (Eq a, Num a)
-    => String  -- ^ textual description of the location
-    -> IO b    -- ^ action to execute before retrying if an
-               --   immediate retry would block
-    -> IO a    -- ^ the 'IO' operation to be executed
+    => String
+    -- ^ textual description of the location
+    -> IO b
+    -- ^ action to execute before retrying if an
+    --   immediate retry would block
+    -> IO a
+    -- ^ the 'IO' operation to be executed
     -> IO a
 throwSocketErrorIfMinus1RetryMayBlock = P.throwSocketErrorIfMinus1RetryMayBlock
 {-# INLINE throwSocketErrorIfMinus1RetryMayBlock #-}
@@ -151,7 +153,8 @@ throwSocketErrorWaitRead s name io = withFdSocket s $ \fd ->
 -- @EWOULDBLOCK@ or similar, wait for the socket to be read-ready,
 -- and try again.  If it fails with the error the user was expecting then
 -- ignore the error
-throwSocketErrorWaitReadBut :: (Eq a, Num a) => (CInt -> Bool) -> Socket -> String -> IO a -> IO a
+throwSocketErrorWaitReadBut
+    :: (Eq a, Num a) => (CInt -> Bool) -> Socket -> String -> IO a -> IO a
 throwSocketErrorWaitReadBut exempt s name io = withFdSocket s $ \fd ->
     P.throwSocketErrorIfMinus1RetryMayBlockBut exempt name (waitReadSocket s fd) io
 

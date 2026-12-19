@@ -18,7 +18,6 @@ module Network.Socket.Types (
     withFdSocket,
     unsafeFdSocket,
     touchSocket,
-    socketToFd,
     fdSocket,
     mkSocket,
     invalidateSocket,
@@ -279,27 +278,6 @@ withFdSocket (Socket ref _ _) f = do
 
     touch ref
     return r
-
--- | Socket is closed and a duplicated file descriptor is returned.
---   The duplicated descriptor is no longer subject to the possibility
---   of unexpectedly being closed if the socket is finalized. It is
---   now the caller's responsibility to ultimately close the
---   duplicated file descriptor.
-socketToFd :: Socket -> IO CSocket
-socketToFd s = do
-    fd <- unsafeFdSocket s
-    -- FIXME: throw errno if -1
-    fd2 <- c_dupSocket fd
-    close s
-    return fd2
-
-#if defined(mingw32_HOST_OS)
-foreign import ccall unsafe "wsaDuplicate"
-   c_dupSocket :: CSocket -> IO CSocket
-#else
-foreign import ccall unsafe "dup"
-   c_dupSocket :: CSocket -> IO CSocket
-#endif
 
 -- | Creating a socket from a file descriptor.
 mkSocket :: CSocket -> IO Socket

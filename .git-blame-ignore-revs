@@ -3,3 +3,5 @@
 f45e2bfc5670e62ad2688f6deccc09bcef3b2851
 # Apply fourmolu to the files it can parse now
 9b86843360a5a4205c7a7764e5af7765b0f38c2e
+# Apply fourmolu to Network.Socket.Internal
+ecbfba79fc57a2a523ea72bdfcd903ef7861f493

@@ -18,6 +18,10 @@ import Network.Socket.Cbits
 import Network.Socket.Imports
 import Network.Socket.Internal
 import Network.Socket.Types
+import Network.Socket.Win32.Internal (
+    c_getLastError,
+    throwSocketErrorIfMinus1ButRetry,
+ )
 
 -- | Preparing a new socket: see 'associateSocket'.
 setupSocket :: CSocket -> IO ()
