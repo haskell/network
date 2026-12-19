@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNetDef.h"
-
 -- | The Windows parts of "Network.Socket.ByteString": gathering writes.
 module Network.Socket.Win32.ByteString (
     sendManyOnce,
@@ -61,5 +57,5 @@ sendManyToOnce s cs addr =
 withWSABuffromBS :: [ByteString] -> ((Ptr WSABuf, Int) -> IO a) -> IO a
 withWSABuffromBS cs f = withBufSizs cs $ \bufsizs -> withWSABuf bufsizs f
 
-foreign import CALLCONV unsafe "WSASend"
+foreign import ccall unsafe "WSASend"
   c_wsasend :: CSocket -> Ptr WSABuf -> DWORD -> LPDWORD -> DWORD -> Ptr () -> Ptr () -> IO CInt

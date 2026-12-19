@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNetDef.h"
-
 module Network.Socket.Name (
     getPeerName
   , getSocketName
@@ -46,9 +42,9 @@ peekReceivedAddress s ptr 0 =
 peekReceivedAddress s ptr len =
     peekSocketAddressLen ptr len `catchIOError` \_ -> getPeerName s
 
-foreign import CALLCONV unsafe "getpeername"
+foreign import ccall unsafe "getpeername"
   c_getpeername :: CSocket -> Ptr sa -> Ptr CInt -> IO CInt
-foreign import CALLCONV unsafe "getsockname"
+foreign import ccall unsafe "getsockname"
   c_getsockname :: CSocket -> Ptr sa -> Ptr CInt -> IO CInt
 
 -- ---------------------------------------------------------------------------

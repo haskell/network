@@ -32,24 +32,9 @@
 # define HAVE_STRUCT_SOCKADDR_SA_LEN 1
 #endif
 
-/* stdcall is for Windows 32.
-   Haskell FFI does not have a keyword for Windows 64.
-   If ccall/stdcall is specified on Windows 64,
-   GHC ignores it and use a proper ABI for Windows 64.
-   But if stdcall is specified, GHC displays a warning.
-   So, let's use ccall for Windows 64.
- */
-#if defined(mingw32_HOST_OS)
-# if defined(i386_HOST_ARCH)
-#  define CALLCONV stdcall
-# elif defined(x86_64_HOST_ARCH) || defined(aarch64_HOST_ARCH)
-#  define CALLCONV ccall
-# else
-#  error Unknown mingw32 arch
-# endif
-#else
-# define CALLCONV ccall
-#endif
-
+/* network itself uses ccall.  Kept for packages which include this
+   header: stdcall was only for 32-bit Windows, which GHC no longer
+   supports. */
+#define CALLCONV ccall
 
 #endif /* HSNETDEF_H */

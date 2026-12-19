@@ -1,7 +1,4 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE ScopedTypeVariables #-}
-
-#include "HsNetDef.h"
 
 module Network.Socket.Shutdown (
     ShutdownCmd(..)
@@ -53,7 +50,7 @@ shutdown s stype = shutdown' `annotateIOException` show s
         throwSocketErrorIfMinus1Retry_ "Network.Socket.shutdown" $
           c_shutdown fd $ sdownCmdToInt stype
 
-foreign import CALLCONV unsafe "shutdown"
+foreign import ccall unsafe "shutdown"
   c_shutdown :: CSocket -> CInt -> IO CInt
 
 -- | Closing a socket gracefully.

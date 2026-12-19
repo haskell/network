@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNetDef.h"
-
 -- | The Windows side of "Network.Socket.Internal": errors are Winsock
 --   codes from @WSAGetLastError@, and readiness is waited for through an
 --   AFD poll.
@@ -93,7 +89,7 @@ throwSocketErrorIfMinus1ButRetry exempt name act = do
         else return r
 
 -- | The current Winsock error code (@WSAGetLastError@).
-foreign import CALLCONV unsafe "WSAGetLastError"
+foreign import ccall unsafe "WSAGetLastError"
   c_getLastError :: IO CInt
 
 foreign import ccall unsafe "getWSErrorDescr"

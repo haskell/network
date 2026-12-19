@@ -5,8 +5,6 @@
 {-# LANGUAGE ViewPatterns #-}
 {-# LANGUAGE GADTs #-}
 
-#include "HsNetDef.h"
-
 module Network.Socket.Options (
     SocketOption(SockOpt
                 ,UnsupportedSocketOption
@@ -428,7 +426,7 @@ instance Storable SocketTimeout where
 
 ----------------------------------------------------------------
 
-foreign import CALLCONV unsafe "getsockopt"
+foreign import ccall unsafe "getsockopt"
   c_getsockopt :: CSocket -> CInt -> CInt -> Ptr a -> Ptr CInt -> IO CInt
-foreign import CALLCONV unsafe "setsockopt"
+foreign import ccall unsafe "setsockopt"
   c_setsockopt :: CSocket -> CInt -> CInt -> Ptr a -> CInt -> IO CInt

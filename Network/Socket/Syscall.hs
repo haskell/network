@@ -218,11 +218,11 @@ acceptBy acceptFd listing_sock = withNewSocketAddress $ \new_sa sz ->
                 return (sock, len)
         for r $ \(new_sock, len) -> (,) new_sock <$> peekSocketAddressLen new_sa len
 
-foreign import CALLCONV unsafe "socket"
+foreign import ccall unsafe "socket"
   c_socket :: CInt -> CInt -> CInt -> IO CSocket
-foreign import CALLCONV unsafe "bind"
+foreign import ccall unsafe "bind"
   c_bind :: CSocket -> Ptr sa -> CInt{-CSockLen???-} -> IO CInt
-foreign import CALLCONV unsafe "connect"
+foreign import ccall unsafe "connect"
   c_connect :: CSocket -> Ptr sa -> CInt{-CSockLen???-} -> IO CInt
-foreign import CALLCONV unsafe "listen"
+foreign import ccall unsafe "listen"
   c_listen :: CSocket -> CInt -> IO CInt

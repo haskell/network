@@ -322,7 +322,7 @@ unsafeClose s = invalidateSocket s (\_ -> return ()) $ \oldfd ->
     void $ c_close oldfd
 
 #if defined(mingw32_HOST_OS)
-foreign import CALLCONV unsafe "closesocket"
+foreign import ccall unsafe "closesocket"
   c_close :: CSocket -> IO CInt
 #else
 foreign import ccall unsafe "close"
@@ -750,12 +750,12 @@ pattern AF_CAN              = Family C_AF_CAN
 -- 60000
 newtype PortNumber = PortNum Word16 deriving (Eq, Ord, Num, Enum, Bounded, Real, Integral)
 
-foreign import CALLCONV unsafe "ntohs" ntohs :: Word16 -> Word16
-foreign import CALLCONV unsafe "htons" htons :: Word16 -> Word16
+foreign import ccall unsafe "ntohs" ntohs :: Word16 -> Word16
+foreign import ccall unsafe "htons" htons :: Word16 -> Word16
 -- | Converts the from host byte order to network byte order.
-foreign import CALLCONV unsafe "htonl" htonl :: Word32 -> Word32
+foreign import ccall unsafe "htonl" htonl :: Word32 -> Word32
 -- | Converts the from network byte order to host byte order.
-foreign import CALLCONV unsafe "ntohl" ntohl :: Word32 -> Word32
+foreign import ccall unsafe "ntohl" ntohl :: Word32 -> Word32
 {-# DEPRECATED htonl "Use getAddrInfo instead" #-}
 {-# DEPRECATED ntohl "Use getAddrInfo instead" #-}
 

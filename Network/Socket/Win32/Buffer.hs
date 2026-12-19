@@ -1,7 +1,4 @@
-{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
-
-#include "HsNetDef.h"
 
 module Network.Socket.Win32.Buffer (
     sendBufTo
@@ -171,15 +168,15 @@ recvBufMsg s bufsizs clen flags = do
 
             return (sockaddr, len, cmsgs, flags')
 
-foreign import CALLCONV unsafe "WSAGetLastError"
+foreign import ccall unsafe "WSAGetLastError"
   c_WSAGetLastError :: IO CInt
-foreign import CALLCONV unsafe "WSASend"
+foreign import ccall unsafe "WSASend"
   c_WSASend :: CSocket -> Ptr WSABuf -> DWORD -> LPDWORD -> DWORD -> Ptr () -> Ptr () -> IO CInt
-foreign import CALLCONV unsafe "WSASendTo"
+foreign import ccall unsafe "WSASendTo"
   c_WSASendTo :: CSocket -> Ptr WSABuf -> DWORD -> LPDWORD -> DWORD -> Ptr sa -> CInt -> Ptr () -> Ptr () -> IO CInt
-foreign import CALLCONV unsafe "WSARecv"
+foreign import ccall unsafe "WSARecv"
   c_WSARecv :: CSocket -> Ptr WSABuf -> DWORD -> LPDWORD -> LPDWORD -> Ptr () -> Ptr () -> IO CInt
-foreign import CALLCONV unsafe "WSARecvFrom"
+foreign import ccall unsafe "WSARecvFrom"
   c_WSARecvFrom :: CSocket -> Ptr WSABuf -> DWORD -> LPDWORD -> LPDWORD -> Ptr sa -> Ptr CInt -> Ptr () -> Ptr () -> IO CInt
 
 -- Winsock can leave the control buffer pointing at garbage once the

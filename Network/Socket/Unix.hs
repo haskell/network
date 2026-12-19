@@ -113,7 +113,7 @@ getPeerEid s = do
       gid <- peek ptr_gid
       return (uid, gid)
 
-foreign import CALLCONV unsafe "getpeereid"
+foreign import ccall unsafe "getpeereid"
   c_getpeereid :: CInt -> Ptr CUInt -> Ptr CUInt -> IO CInt
 #else
 getPeerEid _ = return (0, 0)

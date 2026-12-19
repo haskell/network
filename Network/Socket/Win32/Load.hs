@@ -1,5 +1,3 @@
-{-# LANGUAGE CPP #-}
-
 -- | Lazily loading Winsock extension functions.
 --
 -- Winsock does not export @WSASendMsg@ and @WSARecvMsg@ as ordinary
@@ -21,8 +19,6 @@ module Network.Socket.Win32.Load (
   , mkSendMsgUnsafe
   , mkRecvMsgUnsafe
   ) where
-
-#include "HsNetDef.h"
 
 import Control.Concurrent.STM
 import Control.Exception (onException)
@@ -83,9 +79,9 @@ foreign import ccall unsafe "loadWSARecvMsg"
 
 
 -- | The calls return at once: overlapped, or on a non-blocking socket.
-foreign import CALLCONV unsafe "dynamic"
+foreign import ccall unsafe "dynamic"
   mkSendMsgUnsafe :: FunPtr WSASendMsgFn -> WSASendMsgFn
-foreign import CALLCONV unsafe "dynamic"
+foreign import ccall unsafe "dynamic"
   mkRecvMsgUnsafe :: FunPtr WSARecvMsgFn -> WSARecvMsgFn
 
 sendMsgCache :: TVar (Loaded (FunPtr WSASendMsgFn))

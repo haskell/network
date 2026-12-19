@@ -95,9 +95,9 @@ connectNext errLoc = do
             else throwSocketError errLoc
 
 #ifdef HAVE_ADVANCED_SOCKET_FLAGS
-foreign import CALLCONV unsafe "accept4"
+foreign import ccall unsafe "accept4"
   c_accept4 :: CSocket -> Ptr sa -> Ptr CInt{-CSockLen???-} -> CInt -> IO CSocket
 #else
-foreign import CALLCONV unsafe "accept"
+foreign import ccall unsafe "accept"
   c_accept :: CSocket -> Ptr sa -> Ptr CInt{-CSockLen???-} -> IO CSocket
 #endif

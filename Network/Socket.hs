@@ -1,12 +1,6 @@
 {-# LANGUAGE CPP #-}
 
-#include "HsNetDef.h"
-
 -----------------------------------------------------------------------------
-
------------------------------------------------------------------------------
-
--- In order to process this file, you need to have CALLCONV defined.
 
 -- |
 -- Module      :  Network.Socket

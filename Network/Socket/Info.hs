@@ -1,8 +1,6 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE RecordWildCards #-}
 
-#include "HsNetDef.h"
-
 module Network.Socket.Info where
 
 import Control.Exception (mask, onException)

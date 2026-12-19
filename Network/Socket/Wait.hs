@@ -1,8 +1,6 @@
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 
-#include "HsNetDef.h"
-
 -- | Blocking socket operations which a caller can give up on.
 --
 --   Each takes an 'STM' action beside the operation.  Whichever

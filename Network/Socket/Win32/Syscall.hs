@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNetDef.h"
-
 -- | The Windows parts of "Network.Socket.Syscall".
 module Network.Socket.Win32.Syscall (
     setupSocket,
@@ -88,7 +84,7 @@ connectNext errLoc = do
         then return ConnectWait
         else throwSocketErrorCode errLoc rc
 
-foreign import CALLCONV unsafe "accept"
+foreign import ccall unsafe "accept"
   c_accept :: CSocket -> Ptr sa -> Ptr CInt{-CSockLen???-} -> IO CSocket
 
 foreign import ccall unsafe "hsnet_set_nonblock"
@@ -102,6 +98,6 @@ foreign import ccall unsafe "windows.h SetFileCompletionNotificationModes"
 
 -- int WSAIoctl(SOCKET, DWORD, LPVOID, DWORD, LPVOID, DWORD, LPDWORD,
 --              LPWSAOVERLAPPED, LPWSAOVERLAPPED_COMPLETION_ROUTINE)
-foreign import CALLCONV unsafe "WSAIoctl"
+foreign import ccall unsafe "WSAIoctl"
   c_WSAIoctl :: CSocket -> Word32 -> Ptr Word32 -> Word32 -> Ptr () -> Word32
              -> Ptr Word32 -> Ptr () -> Ptr () -> IO CInt

@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNetDef.h"
-
 module Network.Socket.Win32.HostName (
     getHostName,
 )
@@ -14,7 +10,7 @@ import Foreign.Storable
 import Network.Socket.Info (HostName)
 import System.Win32.Types
 
-foreign import CALLCONV unsafe "windows.h GetComputerNameExW"
+foreign import ccall unsafe "windows.h GetComputerNameExW"
     getComputerNameEx :: COMPUTER_NAME_FORMAT -> LPTSTR -> LPDWORD -> IO BOOL
 
 type COMPUTER_NAME_FORMAT = CInt

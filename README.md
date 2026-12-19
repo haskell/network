@@ -30,9 +30,11 @@ To use the `network` package on Cygwin, use `stack`.
 
 ## Coding
 
+Use `ccall` for `foreign import` on every OS.
+
 ### .hs files
 
-If you need the `HAVE_*` macros or `CALLCONV`, put
+If you need the `HAVE_*` macros, put
 
 ```
 #include "HsNetDef.h"
@@ -49,9 +51,3 @@ If you need `#peek`, `#poke` and others, create a `.hsc` file with
 ```
 
 `HsNet.h` includes `HsNetDef.h` and necessary C structures.
-Unfortunately, `hsc2hs` does not convert C macros.
-So, if you use `CALLCONV`, the following is also necessary:
-
-```
-##include "HsNetDef.h"
-```

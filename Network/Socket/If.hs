@@ -1,7 +1,3 @@
-{-# LANGUAGE CPP #-}
-
-#include "HsNetDef.h"
-
 module Network.Socket.If (
     ifNameToIndex
   , ifIndexToName
@@ -31,8 +27,8 @@ ifIndexToName ifn = allocaBytes 16 $ \ptr -> do -- 16 == IFNAMSIZ
       else
         Just <$> peekCString ptr
 
-foreign import CALLCONV safe "if_nametoindex"
+foreign import ccall safe "if_nametoindex"
    c_if_nametoindex :: CString -> IO CUInt
 
-foreign import CALLCONV safe "if_indextoname"
+foreign import ccall safe "if_indextoname"
    c_if_indextoname :: CUInt -> CString -> IO CString
