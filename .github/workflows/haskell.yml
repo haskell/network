@@ -113,7 +113,3 @@ jobs:
     - uses: haskell-actions/run-fourmolu@v13
       with:
         version: "0.19.0.1"
-        # Its export list has #if, which fourmolu cannot parse.
-        pattern: |
-          **/*.hs
-          !Network/Socket/Internal.hs
