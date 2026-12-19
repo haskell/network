@@ -347,6 +347,7 @@ module Network.Socket (
     getPeerCredential,
 
     -- * Buffer-based sending and receiving
+    -- $buffer
 
     -- ** Basic
     sendBuf,
@@ -356,6 +357,7 @@ module Network.Socket (
     recvBufFrom,
 
     -- ** Advanced
+    -- $bufferMsg
     sendBufMsg,
     recvBufMsg,
     MsgFlag (
@@ -512,6 +514,25 @@ import Network.Socket.Win32.Cmsg
 -- $sockaddr
 --
 -- For address types of your own, see "Network.Socket.Address".
+
+-- $buffer
+--
+-- @'Foreign.Ptr.Ptr' 'Data.Word.Word8'@ represents a buffer.  The
+-- functions here take a pointer to a buffer and its length.  To allocate
+-- a buffer, use 'Foreign.Marshal.Alloc.allocaBytes' or
+-- 'Foreign.Marshal.Alloc.mallocBytes' from "Foreign.Marshal.Alloc", or
+-- 'Foreign.ForeignPtr.mallocForeignPtrBytes' from "Foreign.ForeignPtr".
+--
+-- Most programs should use "Network.Socket.ByteString" or
+-- "Network.Socket.ByteString.Lazy" instead, which send and receive
+-- 'Data.ByteString.ByteString's.
+
+-- $bufferMsg
+--
+-- These send and receive a message with control messages, and with
+-- several buffers at a time.  For 'Data.ByteString.ByteString's, use
+-- 'Network.Socket.ByteString.sendMsg' and
+-- 'Network.Socket.ByteString.recvMsg' instead.
 
 -- $eventpolling
 --
