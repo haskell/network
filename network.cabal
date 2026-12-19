@@ -106,6 +106,8 @@ library
         Network.Socket.SockAddr
         Network.Socket.Syscall
         Network.Socket.Types
+        Network.Socket.Types.Family
+        Network.Socket.Types.SockAddr
         Network.Socket.Unix
         Network.Socket.Wait
 
