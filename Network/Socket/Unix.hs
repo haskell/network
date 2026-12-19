@@ -23,12 +23,12 @@ import System.Posix.Types (Fd(..))
 import Network.Socket.Win32.Cmsg
 import qualified Network.Socket.Win32.Unix as P
 #else
-import Network.Socket.Internal
 import Network.Socket.Posix.Cmsg
 import qualified Network.Socket.Posix.Unix as P
 #endif
 
 #if defined(HAVE_GETPEEREID)
+import Network.Socket.Internal
 import System.IO.Error (catchIOError)
 #endif
 #ifdef HAVE_GETPEEREID
