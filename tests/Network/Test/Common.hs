@@ -105,26 +105,17 @@ tcp serverAddress serverAct portVar = defaultClientServer
         serverPort <- readMVar portVar
         addr <- resolveClient Stream serverAddress serverPort
         sock <- socketWithAddrInfo addr
-#if !defined(mingw32_HOST_OS)
-        withFdSocket sock $ \fd -> do
-          getNonBlock fd `shouldReturn` True
-          getCloseOnExec fd `shouldReturn` False
-#endif
+        fdFlagsShouldBe sock True False
         connect sock $ addrAddress addr
         return sock
     , serverSetup = do
         addr <- resolveServer Stream serverAddress
         sock <- socketWithAddrInfo addr
+        fdFlagsShouldBe sock True False
         withFdSocket sock $ \fd -> do
-#if !defined(mingw32_HOST_OS)
-          getNonBlock fd `shouldReturn` True
-          getCloseOnExec fd `shouldReturn` False
-#endif
           setSocketOption sock ReuseAddr 1
           setCloseOnExecIfNeeded fd
-#if !defined(mingw32_HOST_OS)
-          getCloseOnExec fd `shouldReturn` True
-#endif
+        fdFlagsShouldBe sock True True
         bind sock $ addrAddress addr
         listen sock 1
         serverPort <- socketPort sock
@@ -132,14 +123,20 @@ tcp serverAddress serverAct portVar = defaultClientServer
         return sock
     , serverAction = \sock -> do
         (clientSock, _) <- accept sock
-#if !defined(mingw32_HOST_OS)
-        withFdSocket sock $ \fd -> do
-          getNonBlock fd `shouldReturn` True
-          getCloseOnExec fd `shouldReturn` True
-#endif
+        fdFlagsShouldBe sock True True
         _ <- serverAct clientSock
         close clientSock
     }
+
+-- | Check O_NONBLOCK and FD_CLOEXEC of the socket, which only POSIX has.
+fdFlagsShouldBe :: Socket -> Bool -> Bool -> IO ()
+#if !defined(mingw32_HOST_OS)
+fdFlagsShouldBe sock nonBlock cloExec = withFdSocket sock $ \fd -> do
+    getNonBlock fd `shouldReturn` nonBlock
+    getCloseOnExec fd `shouldReturn` cloExec
+#else
+fdFlagsShouldBe _ _ _ = return ()
+#endif
 
 -- | Create an unconnected 'Socket' for sending UDP and receiving
 -- datagrams and then run 'clientAct' and 'serverAct'.

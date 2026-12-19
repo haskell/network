@@ -78,30 +78,39 @@ socket family stype protocol = withSocketsDo $
         let c_stype = modifyFlag $ packSocketType stype
         throwSocketErrorIfMinus1Retry "Network.Socket.socket" $
             c_socket (packFamily family) c_stype protocol
-#ifdef HAVE_ADVANCED_SOCKET_FLAGS
-    modifyFlag c_stype = c_stype .|. sockNonBlock
-#else
-    modifyFlag c_stype = c_stype
-#endif
+    modifyFlag c_stype = c_stype .|. socketTypeFlags
 
-    unsetIPv6Only s = when (family == AF_INET6 && stype `elem` [Stream, Datagram]) $
-#if defined(mingw32_HOST_OS)
-      -- The IPv6Only option is only supported on Windows Vista and later,
-      -- so trying to change it might throw an error.
-      setSocketOption s IPv6Only 0 `catchIOError` \_ -> return ()
-#elif defined(openbsd_HOST_OS)
-      -- don't change IPv6Only
-      return ()
-#else
-      -- The default value of the IPv6Only option is platform specific,
-      -- so we explicitly set it to 0 to provide a common default.
-      setSocketOption s IPv6Only 0
-#endif
+    unsetIPv6Only s =
+        when (family == AF_INET6 && stype `elem` [Stream, Datagram]) $
+            unsetIPv6OnlyOption s
 
     setDontFragment s = when (family == AF_INET) $ whenSupported DontFragment $
       setSocketOption s DontFragment 1 `catchIOError` \_ -> return ()
 
     unsetConnReset s = when (stype == Datagram) $ reportConnReset s False
+
+-- | Flags which 'socket' adds to the socket type.
+socketTypeFlags :: CInt
+#ifdef HAVE_ADVANCED_SOCKET_FLAGS
+socketTypeFlags = sockNonBlock
+#else
+socketTypeFlags = 0
+#endif
+
+-- | Let an IPv6 socket handle IPv4 too.
+unsetIPv6OnlyOption :: Socket -> IO ()
+#if defined(mingw32_HOST_OS)
+-- The IPv6Only option is only supported on Windows Vista and later,
+-- so trying to change it might throw an error.
+unsetIPv6OnlyOption s = setSocketOption s IPv6Only 0 `catchIOError` \_ -> return ()
+#elif defined(openbsd_HOST_OS)
+-- don't change IPv6Only
+unsetIPv6OnlyOption _ = return ()
+#else
+-- The default value of the IPv6Only option is platform specific,
+-- so we explicitly set it to 0 to provide a common default.
+unsetIPv6OnlyOption s = setSocketOption s IPv6Only 0
+#endif
 
 -- Whether the socket reports the ICMP unreachable an earlier send of its
 -- own caused.  Winsock reports it to the next receive even on a socket

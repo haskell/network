@@ -62,19 +62,25 @@ acceptFdBy
     => (String -> IO CSocket -> IO (f CSocket))
     -> CSocket -> Ptr sa -> Int -> IO (f (CSocket, Int))
 acceptFdBy call fd sa sz = with (fromIntegral sz) $ \ptr_len -> do
-#ifdef HAVE_ADVANCED_SOCKET_FLAGS
-    r <- call "Network.Socket.accept"
-        (c_accept4 fd sa ptr_len (sockNonBlock .|. sockCloexec))
-#else
-    r <- call "Network.Socket.accept" (c_accept fd sa ptr_len)
-#endif
+    r <- call "Network.Socket.accept" (acceptNonBlock fd sa ptr_len)
     for r $ \new_fd -> do
-#ifndef HAVE_ADVANCED_SOCKET_FLAGS
-        setNonBlockIfNeeded new_fd
-        setCloseOnExecIfNeeded new_fd
-#endif
+        prepareAcceptedFd new_fd
         len <- peek ptr_len
         return (new_fd, fromIntegral len)
+
+-- | accept(2), which makes the new socket non-blocking and close-on-exec
+--   where the OS can; 'prepareAcceptedFd' does it elsewhere.
+acceptNonBlock :: CSocket -> Ptr sa -> Ptr CInt -> IO CSocket
+prepareAcceptedFd :: CSocket -> IO ()
+#ifdef HAVE_ADVANCED_SOCKET_FLAGS
+acceptNonBlock fd sa ptr_len = c_accept4 fd sa ptr_len (sockNonBlock .|. sockCloexec)
+prepareAcceptedFd _ = return ()
+#else
+acceptNonBlock = c_accept
+prepareAcceptedFd new_fd = do
+    setNonBlockIfNeeded new_fd
+    setCloseOnExecIfNeeded new_fd
+#endif
 
 -- | POSIX says nothing of an ICMP unreachable to an unconnected socket.
 reportConnReset :: Socket -> Bool -> IO ()

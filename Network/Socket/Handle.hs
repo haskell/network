@@ -31,15 +31,21 @@ import Network.Socket.Types
 -- sequence with appropriate handshakes specified by the protocol.
 socketToHandle :: Socket -> IOMode -> IO Handle
 socketToHandle s mode = invalidateSocket s err $ \oldfd -> do
-#if defined(mingw32_HOST_OS)
-    let hwnd = wordPtrToPtr $ fromIntegral oldfd
-    Mgr.associateHandle' hwnd
-    let nativeHwnd = fromHANDLE hwnd :: Io NativeHandle
-    h <- mkHandleFromHANDLE nativeHwnd GHC.IO.Device.Stream (show s) mode Nothing
-#else
-    h <- fdToHandle' (fromIntegral oldfd) (Just GHC.IO.Device.Stream) True (show s) mode True {-bin-}
-#endif
+    h <- mkSocketHandle oldfd (show s) mode
     hSetBuffering h NoBuffering
     return h
   where
     err _ = ioError $ userError $ "socketToHandle: socket is no longer valid"
+
+-- | A 'Handle' for the descriptor, named as given.
+mkSocketHandle :: CSocket -> String -> IOMode -> IO Handle
+#if defined(mingw32_HOST_OS)
+mkSocketHandle fd name mode = do
+    let hwnd = wordPtrToPtr $ fromIntegral fd
+    Mgr.associateHandle' hwnd
+    let nativeHwnd = fromHANDLE hwnd :: Io NativeHandle
+    mkHandleFromHANDLE nativeHwnd GHC.IO.Device.Stream name mode Nothing
+#else
+mkSocketHandle fd name mode =
+    fdToHandle' (fromIntegral fd) (Just GHC.IO.Device.Stream) True name mode True {-bin-}
+#endif

@@ -94,7 +94,7 @@ bounceWaiting = bracket (socket AF_INET Datagram defaultProtocol) close $ \sock 
 --   unreachables for a while after many of them, so there a bounce which
 --   heard nothing is tried again, and the test is pending if none hears it.
 shouldBeUnreachable :: IO (Maybe ByteString) -> Expectation
-shouldBeUnreachable act = go attempts
+shouldBeUnreachable act = go icmpAttempts
   where
     go n = do
         r <- tryIOError act
@@ -103,13 +103,18 @@ shouldBeUnreachable act = go attempts
             Right (Just bs) -> expectationFailure $ "received " ++ show bs
             Right Nothing
                 | n > 1 -> threadDelay 2000000 >> go (n - 1)
-                | otherwise -> silence
+                | otherwise -> icmpSilence
+
+-- | How many bounces 'shouldBeUnreachable' tries, and what hearing
+--   nothing means.
+icmpAttempts :: Int
+icmpSilence :: Expectation
 #if defined(mingw32_HOST_OS)
-    attempts = 3 :: Int
-    silence = pendingWith "Windows delivered no ICMP unreachable"
+icmpAttempts = 3
+icmpSilence = pendingWith "Windows delivered no ICMP unreachable"
 #else
-    attempts = 1 :: Int
-    silence = expectationFailure "no ICMP unreachable"
+icmpAttempts = 1
+icmpSilence = expectationFailure "no ICMP unreachable"
 #endif
 
 -- | Two connected datagram sockets on the loopback: the reader, and the
@@ -236,17 +241,7 @@ spec = do
             bind sock (addrAddress addr) `shouldThrow` anyIOException
 -}
 
-#ifdef DEVELOPMENT
-        it "successfully binds to an ipv6 socket" $ do
-            addr:_ <- getAddrInfo (Just hints) (Just serverAddr6) Nothing
-            sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
-            bind sock $ addrAddress addr
-
-        it "fails to bind to unknown ipv6 socket" $ do
-            addr:_ <- getAddrInfo (Just hints) (Just "::6") Nothing
-            sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
-            bind sock (addrAddress addr) `shouldThrow` anyIOException
-#endif
+        bindIPv6Spec hints
 
         it "successfully binds to a unix socket" $ do
             withSystemTempDirectory "haskell-network" $ \path -> do
@@ -333,20 +328,12 @@ spec = do
             let hints = defaultHints { addrFlags = [AI_NUMERICSERV] }
             void (getAddrInfo (Just hints) (Just "localhost") Nothing :: IO [AddrInfo])
 
-#if defined(mingw32_HOST_OS)
-    let lpdevname = "loopback_0"
-#elif defined(darwin_HOST_OS) || defined(freebsd_HOST_OS) || defined(openbsd_HOST_OS)
-    let lpdevname = "lo0"
-#else
-    let lpdevname = "lo"
-#endif
-
     describe "ifNameToIndex and ifIndexToName" $ do
         it "convert a name to an index and back" $
             do
-            n <- ifNameToIndex lpdevname
+            n <- ifNameToIndex loopbackName
             n `shouldNotBe` Nothing
-            ifIndexToName (fromJust n) `shouldReturn` Just lpdevname
+            ifIndexToName (fromJust n) `shouldReturn` Just loopbackName
 
     describe "socket" $ do
         let gc = do
@@ -386,110 +373,7 @@ spec = do
                 timeout 5000000 (takeMVar got) `shouldReturn` Just ""
                 close s2
 
-#if !defined(mingw32_HOST_OS)
-    when isUnixDomainSocketAvailable $ do
-        context "unix sockets" $ do
-            it "basic unix sockets end-to-end" $ do
-                withSystemTempDirectory "haskell-network" $ \path -> do
-                    let unixAddr = path ++ "/socket-file"
-                    let client sock = send sock testMsg
-                        server (sock, addr) = do
-                            recv sock 1024 `shouldReturn` testMsg
-                            addr `shouldBe` (SockAddrUnix "")
-                    test . setClientAction client $ unixWithUnlink unixAddr server
-
-            -- Linux returns no address for an unbound sender (#539).
-            it "receives datagrams from an unbound socket" $
-                withSystemTempDirectory "haskell-network" $ \path ->
-                    withDatagramPair $ \server client -> do
-                        let addr = SockAddrUnix $ path ++ "/socket-file"
-                        bind server addr
-                        void $ sendTo client testMsg addr
-                        recvFrom server 1024 `shouldReturn` (testMsg, SockAddrUnix "")
-                        void $ sendTo client testMsg addr
-                        (from, msg, _, _) <- recvMsg server 1024 0 mempty
-                        (from, msg) `shouldBe` (SockAddrUnix "", testMsg)
-#endif
-
-#ifdef linux_HOST_OS
-            -- Abstract names end at the length, not at NUL (#377).
-            it "returns the names of abstract sockets" $
-                withDatagramPair $ \server client -> do
-                    let name = SockAddrUnix "\0haskell/network/abstract-name"
-                        from = SockAddrUnix "\0haskell\0network\0abstract-from"
-                    bind server name
-                    bind client from
-                    getSocketName server `shouldReturn` name
-                    void $ sendTo client testMsg name
-                    recvFrom server 1024 `shouldReturn` (testMsg, from)
-
-            it "can end-to-end with an abstract socket" $ do
-                let
-                    abstractAddress = toEnum 0:"/haskell/network/abstract"
-                    client sock = send sock testMsg
-                    server (sock, addr) = do
-                        recv sock 1024 `shouldReturn` testMsg
-                        addr `shouldBe` (SockAddrUnix "")
-                test . setClientAction client $
-                    unix abstractAddress (const $ return ()) $ server
-            it "safely throws an exception" $ do
-                when isUnixDomainSocketAvailable $ do
-                    let abstractAddress = toEnum 0:"/haskell/network/abstract-longlonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglong"
-                    sock <- socket AF_UNIX Stream defaultProtocol
-                    bind sock (SockAddrUnix abstractAddress) `shouldThrow` anyErrorCall
-#endif
-
-#if !defined(mingw32_HOST_OS)
-            describe "sendFd/recvFd" $ do
-                it "can send and recieve a file descriptor" $ do
-                    (s1, s2) <- socketPair AF_UNIX Stream defaultProtocol
-                    (s3, s4) <- socketPair AF_UNIX Stream defaultProtocol
-                    withFdSocket s1 $ \fd1 -> void $ sendFd s3 fd1
-                    fd1' <- recvFd s4
-                    getCloseOnExec fd1' `shouldReturn` True
-                    s1' <- mkSocket fd1'
-                    void $ send s1' testMsg
-                    recv s2 1024 `shouldReturn` testMsg
-
-        -- On various BSD systems the peer credentials are exchanged during
-        -- connect(), and this does not happen with `socketpair()`.  Therefore,
-        -- we must actually set up a listener and connect, rather than use a
-        -- socketpair().
-        --
-        describe "getPeerCredential" $ do
-            it "can return something" $ do
-                withSystemTempDirectory "haskell-network" $ \path -> do
-                    let unixAddr = path ++ "/socket-file"
-                    -- It would be useful to check that we did not get garbage
-                    -- back, but rather the actual uid of the test program.  For
-                    -- that we'd need System.Posix.User, but that is not available
-                    -- under Windows.  For now, accept the risk that we did not get
-                    -- the right answer.
-                    --
-                    let server (sock, _) = do
-                            (_, uid, _) <- getPeerCredential sock
-                            uid `shouldNotBe` Nothing
-                        client sock = do
-                            (_, uid, _) <- getPeerCredential sock
-                            uid `shouldNotBe` Nothing
-                    test . setClientAction client $ unixWithUnlink unixAddr server
-            {- The below test fails on many *BSD systems, because the getsockopt()
-            call that underlies getpeereid() does not have the same meaning for
-            all address families, but the C-library was not checking that the
-            provided sock is an AF_UNIX socket.  This will fixed some day, but
-            we should not fail on those systems in the mean-time.  The upstream
-            C-library fix is to call getsockname() and check the address family
-            before calling `getpeereid()`.  We could duplicate that in our own
-            code, and then this test would work on those platforms that have
-            `getpeereid()` and not the SO_PEERCRED socket option.
-
-            it "return nothing for non-UNIX-domain socket" $ do
-                when isUnixDomainSocketAvailable $ do
-                    s <- socket AF_INET Stream defaultProtocol
-                    cred1 <- getPeerCredential s
-                    cred1 `shouldBe` (Nothing,Nothing,Nothing)
-            -}
-#endif
+    unixSpec
 
     -- A send to a port nobody has bound brings an ICMP unreachable back.
     -- POSIX hands it to the sender only once the socket is connected, and
@@ -854,14 +738,7 @@ spec = do
                     (_, cancel) <- waitAndCancelReadSocketSTM s
                     cancel
 
-#if defined(mingw32_HOST_OS)
-    -- It used to be a CULong, 32 bits on Win64 (#426).
-    describe "withFdSocket" $
-        it "gives the whole SOCKET, as wide as a pointer" $
-            bracket (socket AF_INET Stream defaultProtocol) close $ \s ->
-                withFdSocket s (return . sizeOf) `shouldReturn` sizeOf nullPtr
-
-#endif
+    socketWidthSpec
     describe "socketToFd" $ do
         it "socketToFd can send using fd" $ do
             let server sock = do
@@ -989,11 +866,7 @@ spec = do
             let msgid = CmsgId (-300) (-300) in
             show msgid `shouldBe` "CmsgId (-300) (-300)"
 
-#if !defined(_WIN32)
-    describe "bijective encodeCmsg-decodeCmsg roundtrip equality" $ do
-        it "holds for [Fd]" $ forAll genFds $
-            \x -> (decodeCmsg . encodeCmsg $ x) == Just (x :: [Fd])
-#endif
+    fdCmsgSpec
 
     describe "bijective read-show roundtrip equality" $ do
         it "holds for Family" $ forAll familyGen $
@@ -1012,6 +885,172 @@ spec = do
         it "is not empty" $ do
           hostname <- getHostName
           hostname `shouldSatisfy` (not . null)
+
+-- | Encoding descriptors, which only POSIX passes.
+fdCmsgSpec :: Spec
+#if !defined(mingw32_HOST_OS)
+fdCmsgSpec =
+    describe "bijective encodeCmsg-decodeCmsg roundtrip equality" $ do
+        it "holds for [Fd]" $ forAll genFds $
+            \x -> (decodeCmsg . encodeCmsg $ x) == Just (x :: [Fd])
+#else
+fdCmsgSpec = return ()
+#endif
+
+-- | The width of SOCKET, which only Windows has.
+socketWidthSpec :: Spec
+#if defined(mingw32_HOST_OS)
+socketWidthSpec =
+    -- It used to be a CULong, 32 bits on Win64 (#426).
+    describe "withFdSocket" $
+        it "gives the whole SOCKET, as wide as a pointer" $
+            bracket (socket AF_INET Stream defaultProtocol) close $ \s ->
+                withFdSocket s (return . sizeOf) `shouldReturn` sizeOf nullPtr
+#else
+socketWidthSpec = return ()
+#endif
+
+-- | Unix domain sockets, which these tests use only on POSIX.
+unixSpec :: Spec
+#if !defined(mingw32_HOST_OS)
+unixSpec =
+    when isUnixDomainSocketAvailable $ do
+        context "unix sockets" $ do
+            it "basic unix sockets end-to-end" $ do
+                withSystemTempDirectory "haskell-network" $ \path -> do
+                    let unixAddr = path ++ "/socket-file"
+                    let client sock = send sock testMsg
+                        server (sock, addr) = do
+                            recv sock 1024 `shouldReturn` testMsg
+                            addr `shouldBe` (SockAddrUnix "")
+                    test . setClientAction client $ unixWithUnlink unixAddr server
+
+            -- Linux returns no address for an unbound sender (#539).
+            it "receives datagrams from an unbound socket" $
+                withSystemTempDirectory "haskell-network" $ \path ->
+                    withDatagramPair $ \server client -> do
+                        let addr = SockAddrUnix $ path ++ "/socket-file"
+                        bind server addr
+                        void $ sendTo client testMsg addr
+                        recvFrom server 1024 `shouldReturn` (testMsg, SockAddrUnix "")
+                        void $ sendTo client testMsg addr
+                        (from, msg, _, _) <- recvMsg server 1024 0 mempty
+                        (from, msg) `shouldBe` (SockAddrUnix "", testMsg)
+
+            abstractSpec
+
+            describe "sendFd/recvFd" $ do
+                it "can send and recieve a file descriptor" $ do
+                    (s1, s2) <- socketPair AF_UNIX Stream defaultProtocol
+                    (s3, s4) <- socketPair AF_UNIX Stream defaultProtocol
+                    withFdSocket s1 $ \fd1 -> void $ sendFd s3 fd1
+                    fd1' <- recvFd s4
+                    getCloseOnExec fd1' `shouldReturn` True
+                    s1' <- mkSocket fd1'
+                    void $ send s1' testMsg
+                    recv s2 1024 `shouldReturn` testMsg
+
+        -- On various BSD systems the peer credentials are exchanged during
+        -- connect(), and this does not happen with `socketpair()`.  Therefore,
+        -- we must actually set up a listener and connect, rather than use a
+        -- socketpair().
+        --
+        describe "getPeerCredential" $ do
+            it "can return something" $ do
+                withSystemTempDirectory "haskell-network" $ \path -> do
+                    let unixAddr = path ++ "/socket-file"
+                    -- It would be useful to check that we did not get garbage
+                    -- back, but rather the actual uid of the test program.  For
+                    -- that we'd need System.Posix.User, but that is not available
+                    -- under Windows.  For now, accept the risk that we did not get
+                    -- the right answer.
+                    --
+                    let server (sock, _) = do
+                            (_, uid, _) <- getPeerCredential sock
+                            uid `shouldNotBe` Nothing
+                        client sock = do
+                            (_, uid, _) <- getPeerCredential sock
+                            uid `shouldNotBe` Nothing
+                    test . setClientAction client $ unixWithUnlink unixAddr server
+            {- The below test fails on many *BSD systems, because the getsockopt()
+            call that underlies getpeereid() does not have the same meaning for
+            all address families, but the C-library was not checking that the
+            provided sock is an AF_UNIX socket.  This will fixed some day, but
+            we should not fail on those systems in the mean-time.  The upstream
+            C-library fix is to call getsockname() and check the address family
+            before calling `getpeereid()`.  We could duplicate that in our own
+            code, and then this test would work on those platforms that have
+            `getpeereid()` and not the SO_PEERCRED socket option.
+
+            it "return nothing for non-UNIX-domain socket" $ do
+                when isUnixDomainSocketAvailable $ do
+                    s <- socket AF_INET Stream defaultProtocol
+                    cred1 <- getPeerCredential s
+                    cred1 `shouldBe` (Nothing,Nothing,Nothing)
+            -}
+#else
+unixSpec = return ()
+#endif
+
+-- | Abstract Unix addresses, which only Linux has.
+abstractSpec :: Spec
+#ifdef linux_HOST_OS
+abstractSpec = do
+    -- Abstract names end at the length, not at NUL (#377).
+    it "returns the names of abstract sockets" $
+        withDatagramPair $ \server client -> do
+            let name = SockAddrUnix "\0haskell/network/abstract-name"
+                from = SockAddrUnix "\0haskell\0network\0abstract-from"
+            bind server name
+            bind client from
+            getSocketName server `shouldReturn` name
+            void $ sendTo client testMsg name
+            recvFrom server 1024 `shouldReturn` (testMsg, from)
+
+    it "can end-to-end with an abstract socket" $ do
+        let
+            abstractAddress = toEnum 0:"/haskell/network/abstract"
+            client sock = send sock testMsg
+            server (sock, addr) = do
+                recv sock 1024 `shouldReturn` testMsg
+                addr `shouldBe` (SockAddrUnix "")
+        test . setClientAction client $
+            unix abstractAddress (const $ return ()) $ server
+    it "safely throws an exception" $ do
+        when isUnixDomainSocketAvailable $ do
+            let abstractAddress = toEnum 0:"/haskell/network/abstract-longlonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglonglong"
+            sock <- socket AF_UNIX Stream defaultProtocol
+            bind sock (SockAddrUnix abstractAddress) `shouldThrow` anyErrorCall
+#else
+abstractSpec = return ()
+#endif
+
+-- | The name of the loopback interface.
+loopbackName :: String
+#if defined(mingw32_HOST_OS)
+loopbackName = "loopback_0"
+#elif defined(darwin_HOST_OS) || defined(freebsd_HOST_OS) || defined(openbsd_HOST_OS)
+loopbackName = "lo0"
+#else
+loopbackName = "lo"
+#endif
+
+-- | Binding IPv6 addresses, tried only with the devel flag.
+bindIPv6Spec :: AddrInfo -> Spec
+#ifdef DEVELOPMENT
+bindIPv6Spec hints = do
+    it "successfully binds to an ipv6 socket" $ do
+        addr:_ <- getAddrInfo (Just hints) (Just serverAddr6) Nothing
+        sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
+        bind sock $ addrAddress addr
+
+    it "fails to bind to unknown ipv6 socket" $ do
+        addr:_ <- getAddrInfo (Just hints) (Just "::6") Nothing
+        sock <- socket (addrFamily addr) (addrSocketType addr) (addrProtocol addr)
+        bind sock (addrAddress addr) `shouldThrow` anyIOException
+#else
+bindIPv6Spec _ = return ()
+#endif
 
 -- Type-specific generators with strong bias towards pattern synonyms
 

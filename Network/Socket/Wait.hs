@@ -31,9 +31,6 @@ import qualified Control.Exception as E
 import Foreign.C.Error (
     Errno (..),
     eCONNABORTED,
-#if !defined(mingw32_HOST_OS)
-    eCONNREFUSED,
-#endif
     eHOSTDOWN,
     eHOSTUNREACH,
     eNETDOWN,
@@ -42,6 +39,9 @@ import Foreign.C.Error (
     eNOPROTOOPT,
     ePROTO,
  )
+#if !defined(mingw32_HOST_OS)
+import Foreign.C.Error (eCONNREFUSED)
+#endif
 import GHC.IO.Exception (IOErrorType (..), ioe_errno)
 import System.IO.Error (ioeGetErrorType)
 
@@ -229,14 +229,17 @@ connectWith s sa giveUp = do
 --
 --   @since 3.2.10.0
 isClosedSocketError :: E.IOException -> Bool
-isClosedSocketError e = ioeGetErrorType e == InvalidArgument || isWinsock e
-  where
+isClosedSocketError e =
+    ioeGetErrorType e == InvalidArgument || isClosedWinsockError e
+
+-- | Whether Winsock says the socket was closed under the call.
+isClosedWinsockError :: E.IOException -> Bool
 #if defined(mingw32_HOST_OS)
-    -- closesocket gives WSAEINTR to a call already blocked on the socket
-    -- and WSAENOTSOCK to one which starts afterwards.
-    isWinsock x = ioe_errno x `elem` map Just [wsaEINTR, wsaENOTSOCK]
+-- closesocket gives WSAEINTR to a call already blocked on the socket
+-- and WSAENOTSOCK to one which starts afterwards.
+isClosedWinsockError x = ioe_errno x `elem` map Just [wsaEINTR, wsaENOTSOCK]
 #else
-    isWinsock _ = False
+isClosedWinsockError _ = False
 #endif
 
 -- | Whether an exception from 'accept' is about the connection it was
@@ -269,7 +272,7 @@ isClosedSocketError e = ioeGetErrorType e == InvalidArgument || isWinsock e
 --   @since 3.2.10.0
 isTransientAcceptError :: E.IOException -> Bool
 isTransientAcceptError e =
-    ioeGetErrorType e == Interrupted || any is errnos || isWinsock e
+    ioeGetErrorType e == Interrupted || any is errnos || isTransientWinsockError e
   where
     -- An errno the platform does not have is Errno (-1), which would
     -- otherwise match every error carrying that.
@@ -284,8 +287,12 @@ isTransientAcceptError e =
         , eNOPROTOOPT
         , ePROTO
         ]
+
+-- | The Winsock side of 'isTransientAcceptError'.
+isTransientWinsockError :: E.IOException -> Bool
 #if defined(mingw32_HOST_OS)
-    isWinsock x = ioe_errno x `elem` map Just codes
+isTransientWinsockError x = ioe_errno x `elem` map Just codes
+  where
     codes =
         [ wsaECONNABORTED
         , wsaECONNRESET
@@ -297,7 +304,7 @@ isTransientAcceptError e =
         , wsaENOPROTOOPT
         ]
 #else
-    isWinsock _ = False
+isTransientWinsockError _ = False
 #endif
 
 -- | Whether a receive on a connected datagram socket failed because an
@@ -310,10 +317,12 @@ isTransientAcceptError e =
 --
 --   @since 3.2.12.0
 isPortUnreachableError :: E.IOException -> Bool
-isPortUnreachableError e = ioe_errno e == Just code
-  where
+isPortUnreachableError e = ioe_errno e == Just portUnreachableCode
+
+-- | What a receive gives for an ICMP port unreachable.
+portUnreachableCode :: CInt
 #if defined(mingw32_HOST_OS)
-    code = wsaECONNRESET
+portUnreachableCode = wsaECONNRESET
 #else
-    Errno code = eCONNREFUSED
+portUnreachableCode = let Errno code = eCONNREFUSED in code
 #endif

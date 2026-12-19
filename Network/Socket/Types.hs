@@ -210,24 +210,18 @@ withFdSocket (Socket ref _ _) f = do
 --   duplicated file descriptor.
 socketToFd :: Socket -> IO CSocket
 socketToFd s = do
+    fd <- unsafeFdSocket s
+    -- FIXME: throw error no if -1
+    fd2 <- c_dupSocket fd
+    close s
+    return fd2
+
 #if defined(mingw32_HOST_OS)
-    fd <- unsafeFdSocket s
-    fd2 <- c_wsaDuplicate fd
-    -- FIXME: throw error no if -1
-    close s
-    return fd2
-
 foreign import ccall unsafe "wsaDuplicate"
-   c_wsaDuplicate :: CSocket -> IO CSocket
+   c_dupSocket :: CSocket -> IO CSocket
 #else
-    fd <- unsafeFdSocket s
-    -- FIXME: throw error no if -1
-    fd2 <- c_dup fd
-    close s
-    return fd2
-
 foreign import ccall unsafe "dup"
-   c_dup :: CSocket -> IO CSocket
+   c_dupSocket :: CSocket -> IO CSocket
 #endif
 
 -- | Creating a socket from a file descriptor.
@@ -1007,30 +1001,37 @@ pokeSockAddr p sa@(SockAddrUnix path) = do
       $ "pokeSockAddr: path is too long in SockAddrUnix " <> show path
       <> ", length " <> show len <> ", unixPathMax " <> show unixPathMax
     zeroMemory p $ fromIntegral $ sizeOfSockAddr sa
-# if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
-    pokeByteOff p off_sockaddr_un_len (fromIntegral size_sockaddr_un :: Word8)
-# endif
+    pokeSunLen p
     pokeByteOff p off_sockaddr_un_family (C_AF_UNIX :: CSaFamily)
     -- the buffer is already filled with nulls.
     pokeArray (p `plusPtr` off_sockaddr_un_path) pathC
 pokeSockAddr p (SockAddrInet port addr) = do
     zeroMemory p (fromIntegral size_sockaddr_in)
-#if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
-    pokeByteOff p off_sockaddr_in_len (fromIntegral size_sockaddr_in :: Word8)
-#endif
+    pokeSinLen p
     pokeByteOff p off_sockaddr_in_family (C_AF_INET :: CSaFamily)
     pokeByteOff p off_sockaddr_in_port port
     pokeByteOff p off_sockaddr_in_addr addr
 pokeSockAddr p (SockAddrInet6 port flow addr scope) = do
     zeroMemory p (fromIntegral size_sockaddr_in6)
-# if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
-    pokeByteOff p off_sockaddr_in6_len (fromIntegral size_sockaddr_in6 :: Word8)
-# endif
+    pokeSin6Len p
     pokeByteOff p off_sockaddr_in6_family (C_AF_INET6 :: CSaFamily)
     pokeByteOff p off_sockaddr_in6_port port
     pokeByteOff p off_sockaddr_in6_flowinfo flow
     pokeByteOff p off_sockaddr_in6_addr (In6Addr addr)
     pokeByteOff p off_sockaddr_in6_scope_id scope
+
+-- | Write the length of a sockaddr_un, sockaddr_in or sockaddr_in6 to
+--   its length field, which only BSD and macOS have.
+pokeSunLen, pokeSinLen, pokeSin6Len :: Ptr a -> IO ()
+#if defined(HAVE_STRUCT_SOCKADDR_SA_LEN)
+pokeSunLen p = pokeByteOff p off_sockaddr_un_len (fromIntegral size_sockaddr_un :: Word8)
+pokeSinLen p = pokeByteOff p off_sockaddr_in_len (fromIntegral size_sockaddr_in :: Word8)
+pokeSin6Len p = pokeByteOff p off_sockaddr_in6_len (fromIntegral size_sockaddr_in6 :: Word8)
+#else
+pokeSunLen _ = return ()
+pokeSinLen _ = return ()
+pokeSin6Len _ = return ()
+#endif
 
 -- | Read a 'SockAddr' from the given memory location.
 peekSockAddr :: Ptr SockAddr -> IO SockAddr
@@ -1076,10 +1077,17 @@ peekSunPath :: Ptr CChar -> Int -> IO String
 peekSunPath ptr n = do
     path <- peekCAStringLen (ptr, max 0 n)
     return $ case path of
-# ifdef linux_HOST_OS
-        '\0':_ -> path
-# endif
+        '\0' : _ | abstractUnixAddress -> path
         _ -> takeWhile (/= '\0') path
+
+-- | Whether a Unix address which starts with NUL is an abstract one,
+--   which only Linux has.
+abstractUnixAddress :: Bool
+#ifdef linux_HOST_OS
+abstractUnixAddress = True
+#else
+abstractUnixAddress = False
+#endif
 
 ------------------------------------------------------------------------
 
