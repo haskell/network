@@ -1,6 +1,6 @@
 {-# LANGUAGE CPP #-}
-{-# LANGUAGE RecordWildCards #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE RecordWildCards #-}
 
 -- |
 -- Module      : Network.Socket.ByteString.IO
@@ -10,40 +10,38 @@
 -- Maintainer  : johan.tibell@gmail.com
 -- Stability   : stable
 -- Portability : portable
---
-module Network.Socket.ByteString.IO
-    (
+module Network.Socket.ByteString.IO (
     -- * Send data to a socket
-      send
-    , sendAll
-    , sendTo
-    , sendAllTo
-    , sendWith
-    , sendAllWith
-    , sendToWith
+    send,
+    sendAll,
+    sendTo,
+    sendAllTo,
+    sendWith,
+    sendAllWith,
+    sendToWith,
 
     -- ** Vectored I/O
     -- $vectored
-    , sendMany
-    , sendManyTo
-    , sendManyWithFds
-    , sendManyWith
+    sendMany,
+    sendManyTo,
+    sendManyWithFds,
+    sendManyWith,
 
     -- * Receive data from a socket
-    , recv
-    , recvFrom
-    , recvWith
-    , recvFromWith
-    , recvMsgWith
-    , waitWhen0
+    recv,
+    recvFrom,
+    recvWith,
+    recvFromWith,
+    recvMsgWith,
+    waitWhen0,
 
     -- * Advanced send and recv
-    , sendMsg
-    , sendMsgWith
-    , recvMsg
-    , MsgFlag(..)
-    , Cmsg(..)
-    ) where
+    sendMsg,
+    sendMsgWith,
+    recvMsg,
+    MsgFlag (..),
+    Cmsg (..),
+) where
 
 import Control.Concurrent (rtsSupportsBoundThreads)
 import Data.ByteString (ByteString)
@@ -60,10 +58,10 @@ import Network.Socket.Imports
 import Network.Socket.Types
 import Network.Socket.Wait
 
-import Data.ByteString.Internal (create, ByteString(..))
+import Data.ByteString.Internal (ByteString (..), create)
 import Foreign.ForeignPtr (withForeignPtr)
 import Network.Socket.Internal
-import System.Posix.Types (Fd(..))
+import System.Posix.Types (Fd (..))
 
 import Network.Socket.Flag
 import Network.Socket.SockAddr (annotateWithSocket)
@@ -81,17 +79,23 @@ import qualified Network.Socket.Win32.ByteString as P
 -- | Send data to the socket.  The socket must be connected to a
 -- remote socket.  Returns the number of bytes sent. Applications are
 -- responsible for ensuring that all data has been sent.
-send :: Socket     -- ^ Connected socket
-     -> ByteString  -- ^ Data to send
-     -> IO Int      -- ^ Number of bytes sent
+send
+    :: Socket
+    -- ^ Connected socket
+    -> ByteString
+    -- ^ Data to send
+    -> IO Int
+    -- ^ Number of bytes sent
 send s xs = send' `annotateWithSocket` (s, Nothing)
   where
     send' = unsafeUseAsCStringLen xs $ \(str, len) ->
-      sendBuf s (castPtr str) len
+        sendBuf s (castPtr str) len
 
 waitWhen0 :: Int -> Socket -> IO ()
-waitWhen0 0 s = when rtsSupportsBoundThreads $
-    withFdSocket s $ waitWriteSocket s
+waitWhen0 0 s =
+    when rtsSupportsBoundThreads $
+        withFdSocket s $
+            waitWriteSocket s
 waitWhen0 _ _ = return ()
 
 -- | Send data to the socket.  The socket must be connected to a
@@ -99,9 +103,12 @@ waitWhen0 _ _ = return ()
 -- until either all data has been sent or an error occurs.  On error,
 -- an exception is raised, and there is no way to determine how much
 -- data, if any, was successfully sent.
-sendAll :: Socket     -- ^ Connected socket
-        -> ByteString  -- ^ Data to send
-        -> IO ()
+sendAll
+    :: Socket
+    -- ^ Connected socket
+    -> ByteString
+    -- ^ Data to send
+    -> IO ()
 sendAll _ "" = return ()
 sendAll s bs0 = loop bs0
   where
@@ -144,11 +151,16 @@ sendToWith s xs sa giveUp = withWritable s giveUp $ sendTo s xs sa
 -- explicitly, so the socket need not be in a connected state.
 -- Returns the number of bytes sent. Applications are responsible for
 -- ensuring that all data has been sent.
-sendTo :: SocketAddress sa =>
-          Socket     -- ^ Socket
-       -> ByteString  -- ^ Data to send
-       -> sa    -- ^ Recipient address
-       -> IO Int      -- ^ Number of bytes sent
+sendTo
+    :: SocketAddress sa
+    => Socket
+    -- ^ Socket
+    -> ByteString
+    -- ^ Data to send
+    -> sa
+    -- ^ Recipient address
+    -> IO Int
+    -- ^ Number of bytes sent
 sendTo s xs sa =
     unsafeUseAsCStringLen xs $ \(str, len) -> sendBufTo s str len sa
 
@@ -158,12 +170,16 @@ sendTo s xs sa =
 -- data has been sent or an error occurs.  On error, an exception is
 -- raised, and there is no way to determine how much data, if any, was
 -- successfully sent.
-sendAllTo :: SocketAddress sa =>
-             Socket     -- ^ Socket
-          -> ByteString  -- ^ Data to send
-          -> sa    -- ^ Recipient address
-          -> IO ()
-sendAllTo _ "" _  = return ()
+sendAllTo
+    :: SocketAddress sa
+    => Socket
+    -- ^ Socket
+    -> ByteString
+    -- ^ Data to send
+    -> sa
+    -- ^ Recipient address
+    -> IO ()
+sendAllTo _ "" _ = return ()
 sendAllTo s bs0 sa = loop bs0
   where
     loop bs = do
@@ -178,9 +194,12 @@ sendAllTo s bs0 sa = loop bs0
 -- sent or an error occurs.  On error, an exception is raised, and
 -- there is no way to determine how much data, if any, was
 -- successfully sent.
-sendMany :: Socket       -- ^ Connected socket
-         -> [ByteString]  -- ^ Data to send
-         -> IO ()
+sendMany
+    :: Socket
+    -- ^ Connected socket
+    -> [ByteString]
+    -- ^ Data to send
+    -> IO ()
 sendMany _ [] = return ()
 sendMany s cs = sendMany' `annotateWithSocket` (s, Nothing)
   where
@@ -211,31 +230,39 @@ sendManyWith s cs giveUp = do
 -- continues to send data until either all data has been sent or an
 -- error occurs.  On error, an exception is raised, and there is no
 -- way to determine how much data, if any, was successfully sent.
-sendManyTo :: Socket       -- ^ Socket
-           -> [ByteString]  -- ^ Data to send
-           -> SockAddr      -- ^ Recipient address
-           -> IO ()
-sendManyTo _ [] _    = return ()
+sendManyTo
+    :: Socket
+    -- ^ Socket
+    -> [ByteString]
+    -- ^ Data to send
+    -> SockAddr
+    -- ^ Recipient address
+    -> IO ()
+sendManyTo _ [] _ = return ()
 sendManyTo s cs addr = sendManyTo' `annotateWithSocket` (s, Nothing)
   where
-    sendManyTo' =  do
+    sendManyTo' = do
         sent <- P.sendManyToOnce s cs addr
         waitWhen0 sent s
         when (sent >= 0) $ sendManyTo s (remainingChunks sent cs) addr
 
 -- | Send data and file descriptors over a UNIX-domain socket in
 --   a single system call. This function does not work on Windows.
-sendManyWithFds :: Socket       -- ^ Socket
-                -> [ByteString] -- ^ Data to send
-                -> [Fd]         -- ^ File descriptors
-                -> IO ()
+sendManyWithFds
+    :: Socket
+    -- ^ Socket
+    -> [ByteString]
+    -- ^ Data to send
+    -> [Fd]
+    -- ^ File descriptors
+    -> IO ()
 sendManyWithFds s bss fds = sendManyWithFds' `annotateWithSocket` (s, Nothing)
   where
     sendManyWithFds' = void $
         withBufSizs bss $ \bufsizs ->
             sendBufMsg s addr bufsizs cmsgs flags
     addr = NullSockAddr
-    cmsgs = encodeCmsg . (:[]) <$> fds
+    cmsgs = encodeCmsg . (: []) <$> fds
     flags = mempty
 
 -- ----------------------------------------------------------------------------
@@ -252,13 +279,18 @@ sendManyWithFds s bss fds = sendManyWithFds' `annotateWithSocket` (s, Nothing)
 --
 -- For TCP sockets, a zero length return value means the peer has
 -- closed its half side of the connection.
---
-recv :: Socket        -- ^ Connected socket
-     -> Int            -- ^ Maximum number of bytes to receive
-     -> IO ByteString  -- ^ Data received
+recv
+    :: Socket
+    -- ^ Connected socket
+    -> Int
+    -- ^ Maximum number of bytes to receive
+    -> IO ByteString
+    -- ^ Data received
 recv s nbytes
-    | nbytes < 0 = ioError (mkInvalidRecvArgError "Network.Socket.ByteString.recv") `annotateWithSocket` (s, Nothing)
-    | otherwise  = createAndTrim nbytes $ \ptr -> recvBuf s ptr nbytes `annotateWithSocket` (s, Nothing)
+    | nbytes < 0 =
+        ioError (mkInvalidRecvArgError "Network.Socket.ByteString.recv")
+            `annotateWithSocket` (s, Nothing)
+    | otherwise = createAndTrim nbytes $ \ptr -> recvBuf s ptr nbytes `annotateWithSocket` (s, Nothing)
 
 -- | Receive data from the socket.  The socket need not be in a
 -- connected state.  Returns @(bytes, address)@ where @bytes@ is a
@@ -266,10 +298,14 @@ recv s nbytes
 -- 'SockAddr' representing the address of the sending socket.
 --
 -- If the first return value is zero, it means EOF.
-recvFrom :: SocketAddress sa =>
-            Socket                     -- ^ Socket
-         -> Int                        -- ^ Maximum number of bytes to receive
-         -> IO (ByteString, sa)  -- ^ Data received and sender address
+recvFrom
+    :: SocketAddress sa
+    => Socket
+    -- ^ Socket
+    -> Int
+    -- ^ Maximum number of bytes to receive
+    -> IO (ByteString, sa)
+    -- ^ Data received and sender address
 recvFrom sock nbytes =
     allocaBytes nbytes $ \ptr -> do
         (len, sockaddr) <- recvBufFrom sock ptr nbytes
@@ -291,7 +327,11 @@ recvWith s nbytes giveUp
             `annotateWithSocket` (s, Nothing)
     | otherwise = do
         bs <- createAndTrim' nbytes $ \ptr ->
-            recvBufNoWaitOr (throwSocketError "Network.Socket.ByteString.recvWith") s ptr nbytes
+            recvBufNoWaitOr
+                (throwSocketError "Network.Socket.ByteString.recvWith")
+                s
+                ptr
+                nbytes
                 `annotateWithSocket` (s, Nothing)
         case bs of
             Just b -> return $ Right b
@@ -323,31 +363,36 @@ createAndTrim' nbytes f = do
 -- ----------------------------------------------------------------------------
 -- Not exported
 
-
 -- | Suppose we try to transmit a list of chunks @cs@ via a gathering write
 -- operation and find that @n@ bytes were sent. Then @remainingChunks n cs@ is
 -- list of chunks remaining to be sent.
 remainingChunks :: Int -> [ByteString] -> [ByteString]
 remainingChunks _ [] = []
-remainingChunks i (x:xs)
-    | i < len        = B.drop i x : xs
-    | otherwise      = let i' = i - len in i' `seq` remainingChunks i' xs
+remainingChunks i (x : xs)
+    | i < len = B.drop i x : xs
+    | otherwise = let i' = i - len in i' `seq` remainingChunks i' xs
   where
     len = B.length x
 
-
 -- | Send data to the socket using sendmsg(2).
-sendMsg :: Socket       -- ^ Socket
-        -> SockAddr     -- ^ Destination address
-        -> [ByteString] -- ^ Data to be sent
-        -> [Cmsg]       -- ^ Control messages
-        -> MsgFlag      -- ^ Message flags
-        -> IO Int       -- ^ The length actually sent
-sendMsg _ _    []  _ _ = return 0
+sendMsg
+    :: Socket
+    -- ^ Socket
+    -> SockAddr
+    -- ^ Destination address
+    -> [ByteString]
+    -- ^ Data to be sent
+    -> [Cmsg]
+    -- ^ Control messages
+    -> MsgFlag
+    -- ^ Message flags
+    -> IO Int
+    -- ^ The length actually sent
+sendMsg _ _ [] _ _ = return 0
 sendMsg s addr bss cmsgs flags = sendMsg' `annotateWithSocket` (s, Just addr)
   where
     sendMsg' = withBufSizs bss $ \bufsizs ->
-      sendBufMsg s addr bufsizs cmsgs flags
+        sendBufMsg s addr bufsizs cmsgs flags
 
 -- | 'sendMsg' which the caller can give up on.
 --
@@ -367,22 +412,29 @@ sendMsgWith s addr bss cmsgs flags giveUp =
 --   Descriptors received in control messages are close-on-exec, as the
 --   sockets network creates are (atomically where @MSG_CMSG_CLOEXEC@ exists,
 --   right after the receive elsewhere, such as on macOS).
-recvMsg :: Socket  -- ^ Socket
-        -> Int     -- ^ The maximum length of data to be received
-                   --   If the total length is not large enough,
-                   --   'MSG_TRUNC' is returned
-        -> Int     -- ^ The buffer size for control messages.
-                   --   If the length is not large enough,
-                   --   'MSG_CTRUNC' is returned
-        -> MsgFlag -- ^ Message flags
-        -> IO (SockAddr, ByteString, [Cmsg], MsgFlag) -- ^ Source address, received data, control messages and message flags
+recvMsg
+    :: Socket
+    -- ^ Socket
+    -> Int
+    -- ^ The maximum length of data to be received
+    --   If the total length is not large enough,
+    --   'MSG_TRUNC' is returned
+    -> Int
+    -- ^ The buffer size for control messages.
+    --   If the length is not large enough,
+    --   'MSG_CTRUNC' is returned
+    -> MsgFlag
+    -- ^ Message flags
+    -> IO (SockAddr, ByteString, [Cmsg], MsgFlag)
+    -- ^ Source address, received data, control messages and message flags
 recvMsg s siz clen flags = recvMsg' `annotateWithSocket` (s, Nothing)
   where
     recvMsg' = do
         bs@(PS fptr _ _) <- create siz $ \ptr -> zeroMemory ptr (fromIntegral siz)
         withForeignPtr fptr $ \ptr -> do
-            (addr,len,cmsgs,flags') <- recvBufMsg s [(ptr,siz)] clen flags
-            let bs' | len < siz = PS fptr 0 len
+            (addr, len, cmsgs, flags') <- recvBufMsg s [(ptr, siz)] clen flags
+            let bs'
+                    | len < siz = PS fptr 0 len
                     | otherwise = bs
             return (addr, bs', cmsgs, flags')
 
@@ -398,4 +450,3 @@ recvMsgWith
     -> IO (Either a (SockAddr, ByteString, [Cmsg], MsgFlag))
 recvMsgWith s siz clen flags giveUp =
     withReadable s giveUp $ recvMsg s siz clen flags
-

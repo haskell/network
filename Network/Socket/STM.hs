@@ -6,7 +6,6 @@
 -- @IOCTL_AFD_POLL@ on the socket, as libuv and others use, which
 -- completes on the I/O manager's port.  Sockets behind a non-IFS Layered
 -- Service Provider, deprecated since Windows 8, are not supported.
---
 module Network.Socket.STM (
     -- * Waiting for readiness
     waitReadSocketSTM,

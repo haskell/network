@@ -15,8 +15,8 @@ import qualified Text.Read as P
 -}
 
 -- | Message flags. To combine flags, use '(<>)'.
-newtype MsgFlag = MsgFlag { fromMsgFlag :: CInt }
-                deriving (Show, Eq, Ord, Num, Bits)
+newtype MsgFlag = MsgFlag {fromMsgFlag :: CInt}
+    deriving (Show, Eq, Ord, Num, Bits)
 
 instance Sem.Semigroup MsgFlag where
     (<>) = (.|.)

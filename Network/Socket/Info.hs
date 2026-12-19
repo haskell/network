@@ -6,7 +6,7 @@
 module Network.Socket.Info where
 
 import Control.Exception (mask, onException)
-import Data.List.NonEmpty (NonEmpty(..))
+import Data.List.NonEmpty (NonEmpty (..))
 import qualified Data.List.NonEmpty as NE
 import Foreign.Marshal.Alloc (alloca, allocaBytes)
 import Foreign.Marshal.Utils (maybeWith, with)
@@ -36,50 +36,50 @@ import Network.Socket.Types
 -- A-labels (IDNA2008 or UTS #46) is up to the application, which needs
 -- them anyway for TLS SNI and certificates.  'getNameInfo' returns
 -- A-labels.
-type HostName       = String
+type HostName = String
+
 -- | Either a service name e.g., @\"http\"@ or a numeric port number.
-type ServiceName    = String
+type ServiceName = String
 
 -----------------------------------------------------------------------------
 -- Address and service lookups
 
 -- | Flags that control the querying behaviour of 'getAddrInfo'.
 --   For more information, see <https://tools.ietf.org/html/rfc3493#page-25>
-data AddrInfoFlag =
-    -- | The list of returned 'AddrInfo' values will
-    --   only contain IPv4 addresses if the local system has at least
-    --   one IPv4 interface configured, and likewise for IPv6.
-    --   (Only some platforms support this.)
+data AddrInfoFlag
+    = -- | The list of returned 'AddrInfo' values will
+      --   only contain IPv4 addresses if the local system has at least
+      --   one IPv4 interface configured, and likewise for IPv6.
+      --   (Only some platforms support this.)
       AI_ADDRCONFIG
-    -- | If 'AI_ALL' is specified, return all matching IPv6 and
-    --   IPv4 addresses.  Otherwise, this flag has no effect.
-    --   (Only some platforms support this.)
-    | AI_ALL
-    -- | The 'addrCanonName' field of the first returned
-    --   'AddrInfo' will contain the "canonical name" of the host.
-    | AI_CANONNAME
-    -- | The 'HostName' argument /must/ be a numeric
-    --   address in string form, and network name lookups will not be
-    --   attempted.
-    | AI_NUMERICHOST
-    -- | The 'ServiceName' argument /must/ be a port
-    --   number in string form, and service name lookups will not be
-    --   attempted. (Only some platforms support this.)
-    | AI_NUMERICSERV
-    -- | If no 'HostName' value is provided, the network
-    --   address in each 'SockAddr'
-    --   will be left as a "wild card".
-    --   This is useful for server applications that
-    --   will accept connections from any client.
-    | AI_PASSIVE
-    -- | If an IPv6 lookup is performed, and no IPv6
-    --   addresses are found, IPv6-mapped IPv4 addresses will be
-    --   returned. (Only some platforms support this.)
-    | AI_V4MAPPED
+    | -- | If 'AI_ALL' is specified, return all matching IPv6 and
+      --   IPv4 addresses.  Otherwise, this flag has no effect.
+      --   (Only some platforms support this.)
+      AI_ALL
+    | -- | The 'addrCanonName' field of the first returned
+      --   'AddrInfo' will contain the "canonical name" of the host.
+      AI_CANONNAME
+    | -- | The 'HostName' argument /must/ be a numeric
+      --   address in string form, and network name lookups will not be
+      --   attempted.
+      AI_NUMERICHOST
+    | -- | The 'ServiceName' argument /must/ be a port
+      --   number in string form, and service name lookups will not be
+      --   attempted. (Only some platforms support this.)
+      AI_NUMERICSERV
+    | -- | If no 'HostName' value is provided, the network
+      --   address in each 'SockAddr'
+      --   will be left as a "wild card".
+      --   This is useful for server applications that
+      --   will accept connections from any client.
+      AI_PASSIVE
+    | -- | If an IPv6 lookup is performed, and no IPv6
+      --   addresses are found, IPv6-mapped IPv4 addresses will be
+      --   returned. (Only some platforms support this.)
+      AI_V4MAPPED
     deriving (Eq, Read, Show)
 
 aiFlagMapping :: [(AddrInfoFlag, CInt)]
-
 aiFlagMapping =
     [ (AI_ADDRCONFIG, c_AI_ADDRCONFIG)
     , (AI_ALL, c_AI_ALL)
@@ -99,26 +99,27 @@ addrInfoFlagImplemented f = packBits aiFlagMapping [f] /= 0
 --   a socket for it (@struct addrinfo@).  Given to 'getAddrInfo' as
 --   hints, usually 'defaultHints' with some fields changed, it narrows
 --   the lookup; 'addrAddress' and 'addrCanonName' are then ignored.
-data AddrInfo = AddrInfo {
-    -- | Flags: in hints, how to look up; in results, as the OS sets them
+data AddrInfo = AddrInfo
+    { addrFlags :: [AddrInfoFlag]
+    -- ^ Flags: in hints, how to look up; in results, as the OS sets them
     --   (usually those of the hints).
-    addrFlags :: [AddrInfoFlag]
-    -- | Address family, e.g. 'AF_INET' or 'AF_INET6'; 'AF_UNSPEC' in
+    , addrFamily :: Family
+    -- ^ Address family, e.g. 'AF_INET' or 'AF_INET6'; 'AF_UNSPEC' in
     --   hints for any.
-  , addrFamily :: Family
-    -- | Socket type, e.g. 'Stream'; 'NoSocketType' in hints for any.
-  , addrSocketType :: SocketType
-    -- | Protocol; 'defaultProtocol' in hints for any.
-  , addrProtocol :: ProtocolNumber
-    -- | The address.
-  , addrAddress :: SockAddr
-    -- | The canonical name of the host, in the first result only, and
+    , addrSocketType :: SocketType
+    -- ^ Socket type, e.g. 'Stream'; 'NoSocketType' in hints for any.
+    , addrProtocol :: ProtocolNumber
+    -- ^ Protocol; 'defaultProtocol' in hints for any.
+    , addrAddress :: SockAddr
+    -- ^ The address.
+    , addrCanonName :: Maybe String
+    -- ^ The canonical name of the host, in the first result only, and
     --   only with 'AI_CANONNAME' in the hints.
-  , addrCanonName :: Maybe String
-  } deriving (Eq, Show)
+    }
+    deriving (Eq, Show)
 
 instance Storable AddrInfo where
-    sizeOf    ~_ = size_addrinfo
+    sizeOf ~_ = size_addrinfo
     alignment ~_ = alignment (0 :: CInt)
 
     peek p = do
@@ -129,18 +130,20 @@ instance Storable AddrInfo where
         ai_addr <- peekByteOff p off_addrinfo_addr >>= peekSockAddr
         ai_canonname_ptr <- peekByteOff p off_addrinfo_canonname
 
-        ai_canonname <- if ai_canonname_ptr == nullPtr
-                        then return Nothing
-                        else Just <$> peekCString ai_canonname_ptr
+        ai_canonname <-
+            if ai_canonname_ptr == nullPtr
+                then return Nothing
+                else Just <$> peekCString ai_canonname_ptr
 
-        return $ AddrInfo {
-            addrFlags = unpackBits aiFlagMapping ai_flags
-          , addrFamily = unpackFamily ai_family
-          , addrSocketType = unpackSocketType ai_socktype
-          , addrProtocol = ai_protocol
-          , addrAddress = ai_addr
-          , addrCanonName = ai_canonname
-          }
+        return $
+            AddrInfo
+                { addrFlags = unpackBits aiFlagMapping ai_flags
+                , addrFamily = unpackFamily ai_family
+                , addrSocketType = unpackSocketType ai_socktype
+                , addrProtocol = ai_protocol
+                , addrAddress = ai_addr
+                , addrCanonName = ai_canonname
+                }
 
     poke p (AddrInfo flags family sockType protocol _ _) = do
         let c_stype = packSocketType sockType
@@ -152,42 +155,43 @@ instance Storable AddrInfo where
 
         -- stuff below is probably not needed, but let's zero it for safety
 
-        pokeByteOff p off_addrinfo_addrlen (0::CSize)
+        pokeByteOff p off_addrinfo_addrlen (0 :: CSize)
         pokeByteOff p off_addrinfo_addr nullPtr
         pokeByteOff p off_addrinfo_canonname nullPtr
         pokeByteOff p off_addrinfo_next nullPtr
 
 -- | Flags that control the querying behaviour of 'getNameInfo'.
 --   For more information, see <https://tools.ietf.org/html/rfc3493#page-30>
-data NameInfoFlag =
-    -- | Resolve a datagram-based service name.  This is
-    --   required only for the few protocols that have different port
-    --   numbers for their datagram-based versions than for their
-    --   stream-based versions.
+data NameInfoFlag
+    = -- | Resolve a datagram-based service name.  This is
+      --   required only for the few protocols that have different port
+      --   numbers for their datagram-based versions than for their
+      --   stream-based versions.
       NI_DGRAM
-    -- | If the hostname cannot be looked up, an IO error is thrown.
-    | NI_NAMEREQD
-    -- | If a host is local, return only the hostname part of the FQDN.
-    | NI_NOFQDN
-    -- | The name of the host is not looked up.
-    --   Instead, a numeric representation of the host's
-    --   address is returned.  For an IPv4 address, this will be a
-    --   dotted-quad string.  For IPv6, it will be colon-separated
-    --   hexadecimal.
-    | NI_NUMERICHOST
-    -- | The name of the service is not
-    --   looked up.  Instead, a numeric representation of the
-    --   service is returned.
-    | NI_NUMERICSERV
+    | -- | If the hostname cannot be looked up, an IO error is thrown.
+      NI_NAMEREQD
+    | -- | If a host is local, return only the hostname part of the FQDN.
+      NI_NOFQDN
+    | -- | The name of the host is not looked up.
+      --   Instead, a numeric representation of the host's
+      --   address is returned.  For an IPv4 address, this will be a
+      --   dotted-quad string.  For IPv6, it will be colon-separated
+      --   hexadecimal.
+      NI_NUMERICHOST
+    | -- | The name of the service is not
+      --   looked up.  Instead, a numeric representation of the
+      --   service is returned.
+      NI_NUMERICSERV
     deriving (Eq, Read, Show)
 
 niFlagMapping :: [(NameInfoFlag, CInt)]
-
-niFlagMapping = [(NI_DGRAM, c_NI_DGRAM),
-                 (NI_NAMEREQD, c_NI_NAMEREQD),
-                 (NI_NOFQDN, c_NI_NOFQDN),
-                 (NI_NUMERICHOST, c_NI_NUMERICHOST),
-                 (NI_NUMERICSERV, c_NI_NUMERICSERV)]
+niFlagMapping =
+    [ (NI_DGRAM, c_NI_DGRAM)
+    , (NI_NAMEREQD, c_NI_NAMEREQD)
+    , (NI_NOFQDN, c_NI_NOFQDN)
+    , (NI_NUMERICHOST, c_NI_NUMERICHOST)
+    , (NI_NUMERICSERV, c_NI_NUMERICSERV)
+    ]
 
 -- | Default hints for address lookup with 'getAddrInfo'.
 --
@@ -199,19 +203,20 @@ niFlagMapping = [(NI_DGRAM, c_NI_DGRAM),
 -- NoSocketType
 -- >>> addrProtocol defaultHints
 -- 0
-
 defaultHints :: AddrInfo
-defaultHints = AddrInfo {
-    addrFlags      = []
-  , addrFamily     = AF_UNSPEC
-  , addrSocketType = NoSocketType
-  , addrProtocol   = defaultProtocol
-  , addrAddress    = SockAddrInet 0 0
-  , addrCanonName  = Nothing
-  }
+defaultHints =
+    AddrInfo
+        { addrFlags = []
+        , addrFamily = AF_UNSPEC
+        , addrSocketType = NoSocketType
+        , addrProtocol = defaultProtocol
+        , addrAddress = SockAddrInet 0 0
+        , addrCanonName = Nothing
+        }
 
 class GetAddrInfo t where
     -----------------------------------------------------------------------------
+
     -- | Resolve a host or service name to one or more addresses.
     -- The 'AddrInfo' values that this function returns contain 'SockAddr'
     -- values that you can pass directly to 'connect' or
@@ -259,10 +264,14 @@ class GetAddrInfo t where
     --
     -- Polymorphic version: @since 3.2.3.0
     getAddrInfo
-        :: Maybe AddrInfo -- ^ preferred socket type or protocol
-        -> Maybe HostName -- ^ host name to look up
-        -> Maybe ServiceName -- ^ service name to look up
-        -> IO (t AddrInfo) -- ^ resolved addresses, with "best" first
+        :: Maybe AddrInfo
+        -- ^ preferred socket type or protocol
+        -> Maybe HostName
+        -- ^ host name to look up
+        -> Maybe ServiceName
+        -- ^ service name to look up
+        -> IO (t AddrInfo)
+        -- ^ resolved addresses, with "best" first
 
 instance GetAddrInfo [] where
     getAddrInfo = getAddrInfoList
@@ -271,34 +280,41 @@ instance GetAddrInfo NE.NonEmpty where
     getAddrInfo = getAddrInfoNE
 
 getAddrInfoNE
-    :: Maybe AddrInfo -- ^ preferred socket type or protocol
-    -> Maybe HostName -- ^ host name to look up
-    -> Maybe ServiceName -- ^ service name to look up
-    -> IO (NonEmpty AddrInfo) -- ^ resolved addresses, with "best" first
+    :: Maybe AddrInfo
+    -- ^ preferred socket type or protocol
+    -> Maybe HostName
+    -- ^ host name to look up
+    -> Maybe ServiceName
+    -- ^ service name to look up
+    -> IO (NonEmpty AddrInfo)
+    -- ^ resolved addresses, with "best" first
 getAddrInfoNE hints node service = alloc getaddrinfo
   where
     alloc body = withSocketsDo $ maybeWith withCString node $ \c_node ->
-        maybeWith withCString service                       $ \c_service ->
-            maybeWith with filteredHints                    $ \c_hints ->
-                  alloca                                    $ \ptr_ptr_addrs ->
-                      body c_node c_service c_hints ptr_ptr_addrs
+        maybeWith withCString service $ \c_service ->
+            maybeWith with filteredHints $ \c_hints ->
+                alloca $ \ptr_ptr_addrs ->
+                    body c_node c_service c_hints ptr_ptr_addrs
     getaddrinfo c_node c_service c_hints ptr_ptr_addrs = mask $ \release -> do
         ret <- c_getaddrinfo c_node c_service c_hints ptr_ptr_addrs
-        if ret == 0 then do
-            ptr_addrs <- peek ptr_ptr_addrs
-            ais       <- release (followAddrInfo ptr_addrs) `onException` c_freeaddrinfo ptr_addrs
-            c_freeaddrinfo ptr_addrs
-            return ais
-          else gaiError message ret
-    message = concat [
-        "Network.Socket.getAddrInfo (called with preferred socket type/protocol: "
-      , maybe "Nothing" show hints
-      , ", host name: "
-      , maybe "Nothing" show node
-      , ", service name: "
-      , maybe "Nothing" show service
-      , ")"
-      ]
+        if ret == 0
+            then do
+                ptr_addrs <- peek ptr_ptr_addrs
+                ais <-
+                    release (followAddrInfo ptr_addrs) `onException` c_freeaddrinfo ptr_addrs
+                c_freeaddrinfo ptr_addrs
+                return ais
+            else gaiError message ret
+    message =
+        concat
+            [ "Network.Socket.getAddrInfo (called with preferred socket type/protocol: "
+            , maybe "Nothing" show hints
+            , ", host name: "
+            , maybe "Nothing" show node
+            , ", service name: "
+            , maybe "Nothing" show service
+            , ")"
+            ]
 #if defined(darwin_HOST_OS)
     -- Leaving out the service and using AI_NUMERICSERV causes a
     -- segfault on OS X 10.8.2. This code removes AI_NUMERICSERV
@@ -324,7 +340,13 @@ followAddrInfo :: Ptr AddrInfo -> IO (NonEmpty AddrInfo)
 followAddrInfo ptr_ai
     -- POSIX requires that getaddrinfo(3) returns at least one addrinfo.
     -- See: http://pubs.opengroup.org/onlinepubs/9699919799/functions/getaddrinfo.html
-    | ptr_ai == nullPtr = ioError $ mkIOError NoSuchThing "getaddrinfo must return at least one addrinfo" Nothing Nothing
+    | ptr_ai == nullPtr =
+        ioError $
+            mkIOError
+                NoSuchThing
+                "getaddrinfo must return at least one addrinfo"
+                Nothing
+                Nothing
     | otherwise = do
         a <- peek ptr_ai
         ptr <- peekByteOff ptr_ai off_addrinfo_next
@@ -332,16 +354,20 @@ followAddrInfo ptr_ai
   where
     go :: Ptr AddrInfo -> IO [AddrInfo]
     go ptr
-      | ptr == nullPtr = return []
-      | otherwise = do
+        | ptr == nullPtr = return []
+        | otherwise = do
             a' <- peek ptr
             ptr' <- peekByteOff ptr off_addrinfo_next
             as' <- go ptr'
-            return (a':as')
+            return (a' : as')
 
 foreign import ccall safe "hsnet_getaddrinfo"
-    c_getaddrinfo :: CString -> CString -> Ptr AddrInfo -> Ptr (Ptr AddrInfo)
-                  -> IO CInt
+    c_getaddrinfo
+        :: CString
+        -> CString
+        -> Ptr AddrInfo
+        -> Ptr (Ptr AddrInfo)
+        -> IO CInt
 
 foreign import ccall safe "hsnet_freeaddrinfo"
     c_freeaddrinfo :: Ptr AddrInfo -> IO ()
@@ -374,7 +400,7 @@ foreign import ccall safe "gai_strerror"
 
 withCStringIf :: Bool -> Int -> (CSize -> CString -> IO a) -> IO a
 withCStringIf False _ f = f 0 nullPtr
-withCStringIf True  n f = allocaBytes n (f (fromIntegral n))
+withCStringIf True n f = allocaBytes n (f (fromIntegral n))
 
 -- | Resolve an address to a host or service name.
 -- This function is protocol independent.
@@ -388,53 +414,69 @@ withCStringIf True  n f = allocaBytes n (f (fromIntegral n))
 -- >>> addr:_ <- getAddrInfo (Just defaultHints) (Just "127.0.0.1") (Just "http")
 -- >>> getNameInfo [NI_NUMERICHOST, NI_NUMERICSERV] True True $ addrAddress addr
 -- (Just "127.0.0.1",Just "80")
+
 {-
 -- >>> getNameInfo [] True True $ addrAddress addr
 -- (Just "localhost",Just "http")
 -}
 getNameInfo
-    :: [NameInfoFlag] -- ^ flags to control lookup behaviour
-    -> Bool -- ^ whether to look up a hostname
-    -> Bool -- ^ whether to look up a service name
-    -> SockAddr -- ^ the address to look up
+    :: [NameInfoFlag]
+    -- ^ flags to control lookup behaviour
+    -> Bool
+    -- ^ whether to look up a hostname
+    -> Bool
+    -- ^ whether to look up a service name
+    -> SockAddr
+    -- ^ the address to look up
     -> IO (Maybe HostName, Maybe ServiceName)
 getNameInfo flags doHost doService addr = alloc getnameinfo
   where
     alloc body = withSocketsDo $
-        withCStringIf doHost c_NI_MAXHOST        $ \c_hostlen c_host ->
+        withCStringIf doHost c_NI_MAXHOST $ \c_hostlen c_host ->
             withCStringIf doService c_NI_MAXSERV $ \c_servlen c_serv ->
-                withSockAddr addr                        $ \ptr_addr sz ->
-                  body c_hostlen c_host c_servlen c_serv ptr_addr sz
+                withSockAddr addr $ \ptr_addr sz ->
+                    body c_hostlen c_host c_servlen c_serv ptr_addr sz
     getnameinfo c_hostlen c_host c_servlen c_serv ptr_addr sz = do
-        ret <- c_getnameinfo ptr_addr
-                             (fromIntegral sz)
-                             c_host
-                             c_hostlen
-                             c_serv
-                             c_servlen
-                             (packBits niFlagMapping flags)
-        if ret == 0 then do
-            let peekIf doIf c_val =
-                    if doIf then Just <$> peekCString c_val else return Nothing
-            host <- peekIf doHost c_host
-            serv <- peekIf doService c_serv
-            return (host, serv)
-          else gaiError message ret
-    message = concat [
-        "Network.Socket.getNameInfo (called with flags: "
-      , show flags
-      , ", hostname lookup: "
-      , show doHost
-      , ", service name lookup: "
-      , show doService
-      , ", socket address: "
-      , show addr
-      , ")"
-      ]
+        ret <-
+            c_getnameinfo
+                ptr_addr
+                (fromIntegral sz)
+                c_host
+                c_hostlen
+                c_serv
+                c_servlen
+                (packBits niFlagMapping flags)
+        if ret == 0
+            then do
+                let peekIf doIf c_val =
+                        if doIf then Just <$> peekCString c_val else return Nothing
+                host <- peekIf doHost c_host
+                serv <- peekIf doService c_serv
+                return (host, serv)
+            else gaiError message ret
+    message =
+        concat
+            [ "Network.Socket.getNameInfo (called with flags: "
+            , show flags
+            , ", hostname lookup: "
+            , show doHost
+            , ", service name lookup: "
+            , show doService
+            , ", socket address: "
+            , show addr
+            , ")"
+            ]
 
 foreign import ccall safe "hsnet_getnameinfo"
-    c_getnameinfo :: Ptr SockAddr -> CInt{-CSockLen???-} -> CString -> CSize -> CString
-                  -> CSize -> CInt -> IO CInt
+    c_getnameinfo
+        :: Ptr SockAddr
+        -> CInt {-CSockLen???-}
+        -> CString
+        -> CSize
+        -> CString
+        -> CSize
+        -> CInt
+        -> IO CInt
 
 -- | Pack a list of values into a bitmask.  The possible mappings from
 -- value to bit-to-set are given as the first argument.  We assume
@@ -446,18 +488,19 @@ foreign import ccall safe "hsnet_getnameinfo"
 packBits :: (Eq a, Num b, Bits b) => [(a, b)] -> [a] -> b
 packBits mapping xs = foldl' pack 0 mapping
   where
-    pack acc (k, v) | k `elem` xs = acc .|. v
-                    | otherwise   = acc
+    pack acc (k, v)
+        | k `elem` xs = acc .|. v
+        | otherwise = acc
 
 -- | Unpack a bitmask into a list of values.
 unpackBits :: (Num b, Bits b) => [(a, b)] -> b -> [a]
 -- Be permissive and ignore unknown bit values. At least on OS X,
 -- getaddrinfo returns an ai_flags field with bits set that have no
 -- entry in <netdb.h>.
-unpackBits [] _    = []
-unpackBits ((k,v):xs) r
+unpackBits [] _ = []
+unpackBits ((k, v) : xs) r
     | r .&. v /= 0 = k : unpackBits xs (r .&. complement v)
-    | otherwise    = unpackBits xs r
+    | otherwise = unpackBits xs r
 
 -----------------------------------------------------------------------------
 

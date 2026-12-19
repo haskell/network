@@ -42,4 +42,4 @@ getNonBlock fd = do
     return (ret /= 0)
 
 foreign import ccall unsafe "hsnet_fcntl_get"
-  c_fcntl_get :: CSocket -> CInt -> IO CInt
+    c_fcntl_get :: CSocket -> CInt -> IO CInt

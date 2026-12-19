@@ -1,14 +1,19 @@
 {-# OPTIONS_GHC -funbox-strict-fields #-}
 
 -- | Support module for the Windows winsock system calls.
-module Network.Socket.Win32.WSABuf
-    ( WSABuf(..)
-    , withWSABuf
-    ) where
+module Network.Socket.Win32.WSABuf (
+    WSABuf (..),
+    withWSABuf,
+) where
 
 import Foreign.Marshal.Array (allocaArray)
 
-import Network.Socket.Cbits (size_wsabuf, align_wsabuf, off_wsabuf_buf, off_wsabuf_len)
+import Network.Socket.Cbits (
+    align_wsabuf,
+    off_wsabuf_buf,
+    off_wsabuf_len,
+    size_wsabuf,
+ )
 import Network.Socket.Imports
 
 type ULONG = Word32
@@ -19,17 +24,17 @@ data WSABuf = WSABuf
     }
 
 instance Storable WSABuf where
-  sizeOf    ~_ = size_wsabuf
-  alignment ~_ = align_wsabuf
+    sizeOf ~_ = size_wsabuf
+    alignment ~_ = align_wsabuf
 
-  peek p = do
-    base <- peekByteOff p off_wsabuf_buf
-    len  <- peekByteOff p off_wsabuf_len
-    return $ WSABuf base len
+    peek p = do
+        base <- peekByteOff p off_wsabuf_buf
+        len <- peekByteOff p off_wsabuf_len
+        return $ WSABuf base len
 
-  poke p iov = do
-    pokeByteOff p off_wsabuf_buf (wsaBufPtr iov)
-    pokeByteOff p off_wsabuf_len (wsaBufLen iov)
+    poke p iov = do
+        pokeByteOff p off_wsabuf_buf (wsaBufPtr iov)
+        pokeByteOff p off_wsabuf_len (wsaBufLen iov)
 
 -- | @withWSABuf cs f@ executes the computation @f@, passing as argument a pair
 -- consisting of a pointer to a temporarily allocated array of pointers to

@@ -137,7 +137,8 @@ sendBufTo s ptr len sa = G.sendBufTo s ptr len sa `annotateWithSocket` (s, Just 
 -- | 'sendBufTo' which the caller can give up on.
 --
 -- @since 3.2.12.0
-sendBufToWith :: Socket -> Ptr a -> Int -> SockAddr -> STM b -> IO (Either b Int)
+sendBufToWith
+    :: Socket -> Ptr a -> Int -> SockAddr -> STM b -> IO (Either b Int)
 sendBufToWith s ptr len sa giveUp =
     G.sendBufToWith s ptr len sa giveUp `annotateWithSocket` (s, Just sa)
 
@@ -195,7 +196,12 @@ recvBufMsg s bufs len flag = G.recvBufMsg s bufs len flag `annotateWithSocket` (
 --
 -- @since 3.2.12.0
 sendBufMsgWith
-    :: Socket -> SockAddr -> [(Ptr Word8, Int)] -> [Cmsg] -> MsgFlag -> STM a
+    :: Socket
+    -> SockAddr
+    -> [(Ptr Word8, Int)]
+    -> [Cmsg]
+    -> MsgFlag
+    -> STM a
     -> IO (Either a Int)
 sendBufMsgWith s sa bufs cmsgs flag giveUp =
     G.sendBufMsgWith s sa bufs cmsgs flag giveUp `annotateWithSocket` (s, Just sa)
@@ -204,7 +210,11 @@ sendBufMsgWith s sa bufs cmsgs flag giveUp =
 --
 -- @since 3.2.12.0
 recvBufMsgWith
-    :: Socket -> [(Ptr Word8, Int)] -> Int -> MsgFlag -> STM a
+    :: Socket
+    -> [(Ptr Word8, Int)]
+    -> Int
+    -> MsgFlag
+    -> STM a
     -> IO (Either a (SockAddr, Int, [Cmsg], MsgFlag))
 recvBufMsgWith s bufs len flag giveUp =
     G.recvBufMsgWith s bufs len flag giveUp `annotateWithSocket` (s, Nothing)

@@ -15,6 +15,7 @@ import Network.Socket.Types
 
 -- -----------------------------------------------------------------------------
 -- Sending
+
 -- | Send data to the socket, as much as one system call takes, and
 --   return the number of bytes sent: use 'sendAll' to send them all.  On
 --   POSIX, it sends up to 1024 chunks, stopping after the one which

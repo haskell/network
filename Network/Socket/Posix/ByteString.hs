@@ -31,15 +31,16 @@ sendManyToOnce :: Socket -> [ByteString] -> SockAddr -> IO Int
 sendManyToOnce s cs addr =
     fmap fromIntegral $ withSockAddr addr $ \addrPtr addrSize ->
         withIOVecfromBS cs $ \(iovsPtr, iovsLen) -> do
-            let msgHdr = MsgHdr {
-                    msgName    = addrPtr
-                  , msgNameLen = fromIntegral addrSize
-                  , msgIov     = iovsPtr
-                  , msgIovLen  = fromIntegral iovsLen
-                  , msgCtrl    = nullPtr
-                  , msgCtrlLen = 0
-                  , msgFlags   = 0
-                  }
+            let msgHdr =
+                    MsgHdr
+                        { msgName = addrPtr
+                        , msgNameLen = fromIntegral addrSize
+                        , msgIov = iovsPtr
+                        , msgIovLen = fromIntegral iovsLen
+                        , msgCtrl = nullPtr
+                        , msgCtrlLen = 0
+                        , msgFlags = 0
+                        }
             withFdSocket s $ \fd ->
                 with msgHdr $ \msgHdrPtr ->
                     throwSocketErrorWaitWrite s "Network.Socket.ByteString.sendManyTo" $
@@ -50,7 +51,7 @@ withIOVecfromBS :: [ByteString] -> ((Ptr IOVec, Int) -> IO a) -> IO a
 withIOVecfromBS cs f = withBufSizs cs $ \bufsizs -> withIOVec bufsizs f
 
 foreign import ccall unsafe "writev"
-  c_writev :: CSocket -> Ptr IOVec -> CInt -> IO CSsize
+    c_writev :: CSocket -> Ptr IOVec -> CInt -> IO CSsize
 
 foreign import ccall unsafe "sendmsg"
-  c_sendmsg :: CSocket -> Ptr (MsgHdr SockAddr) -> CInt -> IO CSsize
+    c_sendmsg :: CSocket -> Ptr (MsgHdr SockAddr) -> CInt -> IO CSsize

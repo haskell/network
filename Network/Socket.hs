@@ -427,7 +427,6 @@ module Network.Socket (
     gracefulCloseWith,
     unsafeGracefulCloseWith,
     Drained (..),
-
     -- $gracefulCloseManager
 
     -- ** What a given-up operation can fail with
@@ -476,10 +475,10 @@ import Network.Socket.Syscall hiding (accept, bind, connect)
 import Network.Socket.Types
 import Network.Socket.Unix
 import Network.Socket.Wait (
-    recvBufFromWith,
     isClosedSocketError,
-    isTransientAcceptError,
     isPortUnreachableError,
+    isTransientAcceptError,
+    recvBufFromWith,
     recvBufWith,
     sendBufWith,
     withReadable,

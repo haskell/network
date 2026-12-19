@@ -10,14 +10,14 @@
 module Network.Socket.Win32.Cmsg where
 
 import Data.ByteString.Internal
-import System.Posix.Types (Fd(..))
 import Foreign.ForeignPtr
 import System.IO.Unsafe (unsafeDupablePerformIO)
+import System.Posix.Types (Fd (..))
 
 import Network.Socket.Cbits
 import Network.Socket.Imports
-import Network.Socket.Types
 import Network.Socket.ReadShow
+import Network.Socket.Types
 
 import qualified Text.Read as P
 
@@ -25,20 +25,22 @@ type DWORD = Word32
 type ULONG = Word32
 
 -- | Control message (ancillary data) including a pair of level and type.
-data Cmsg = Cmsg {
-    -- | Which control message this is.
-    cmsgId   :: CmsgId
-    -- | Its data, as the OS lays it out: see 'decodeCmsg'.
-  , cmsgData :: ByteString
-  } deriving (Eq, Show)
+data Cmsg = Cmsg
+    { cmsgId :: CmsgId
+    -- ^ Which control message this is.
+    , cmsgData :: ByteString
+    -- ^ Its data, as the OS lays it out: see 'decodeCmsg'.
+    }
+    deriving (Eq, Show)
 
 ----------------------------------------------------------------
 
 -- | Identifier of control message (ancillary data).
-data CmsgId = CmsgId {
-    cmsgLevel :: CInt
-  , cmsgType  :: CInt
-  } deriving (Eq)
+data CmsgId = CmsgId
+    { cmsgLevel :: CInt
+    , cmsgType :: CInt
+    }
+    deriving (Eq)
 
 -- | Unsupported identifier
 pattern UnsupportedCmsgId :: CmsgId
@@ -80,10 +82,10 @@ pattern CmsgIdFds = CmsgId (-1) (-1)
 --
 -- > (lookupCmsg CmsgIdIPv4TOS cmsgs >>= decodeCmsg) :: Maybe IPv4TOS
 lookupCmsg :: CmsgId -> [Cmsg] -> Maybe Cmsg
-lookupCmsg _   [] = Nothing
-lookupCmsg cid (cmsg:cmsgs)
-  | cmsgId cmsg == cid = Just cmsg
-  | otherwise          = lookupCmsg cid cmsgs
+lookupCmsg _ [] = Nothing
+lookupCmsg cid (cmsg : cmsgs)
+    | cmsgId cmsg == cid = Just cmsg
+    | otherwise = lookupCmsg cid cmsgs
 
 -- | Filtering control message.
 filterCmsg :: CmsgId -> [Cmsg] -> [Cmsg]
@@ -107,11 +109,12 @@ encodeStorableCmsg x = unsafeDupablePerformIO $ do
   where
     siz = sizeOf x
 
-decodeStorableCmsg :: forall a . (ControlMessage a, Storable a) => Cmsg -> Maybe a
+decodeStorableCmsg
+    :: forall a. (ControlMessage a, Storable a) => Cmsg -> Maybe a
 decodeStorableCmsg (Cmsg cmsid (PS fptr off len))
-  | cid /= cmsid = Nothing
-  | len < siz    = Nothing
-  | otherwise = unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
+    | cid /= cmsid = Nothing
+    | len < siz = Nothing
+    | otherwise = unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
         let p = castPtr (p0 `plusPtr` off)
         Just <$> peek p
   where
@@ -161,14 +164,24 @@ instance ControlMessage IPv6TClass where
 ----------------------------------------------------------------
 
 -- | Network interface ID and IPv4 addresses (@IN_PKTINFO@).
-data IPv4PktInfo = IPv4PktInfo
-    Int         -- ^ interface index (ipi_ifindex)
-    HostAddress -- ^ always 0.0.0.0: only for the same shape as on POSIX
-    HostAddress -- ^ the destination address in the packet's header (ipi_addr)
+data IPv4PktInfo
+    = IPv4PktInfo
+        Int
+        -- ^ interface index (ipi_ifindex)
+        HostAddress
+        -- ^ always 0.0.0.0: only for the same shape as on POSIX
+        HostAddress
+        -- ^ the destination address in the packet's header (ipi_addr)
     deriving (Eq)
 
 instance Show IPv4PktInfo where
-    show (IPv4PktInfo n sa ha) = "IPv4PktInfo " ++ show n ++ " " ++ show (hostAddressToTuple sa) ++ " " ++ show (hostAddressToTuple ha)
+    show (IPv4PktInfo n sa ha) =
+        "IPv4PktInfo "
+            ++ show n
+            ++ " "
+            ++ show (hostAddressToTuple sa)
+            ++ " "
+            ++ show (hostAddressToTuple ha)
 
 instance ControlMessage IPv4PktInfo where
     controlMessageId = CmsgIdIPv4PktInfo
@@ -176,23 +189,26 @@ instance ControlMessage IPv4PktInfo where
     decodeCmsg = decodeStorableCmsg
 
 instance Storable IPv4PktInfo where
-    sizeOf    ~_ = size_in_pktinfo
+    sizeOf ~_ = size_in_pktinfo
     alignment ~_ = align_in_pktinfo
     poke p (IPv4PktInfo n _ ha) = do
         pokeByteOff p off_in_pktinfo_ifindex (fromIntegral n :: CInt)
-        pokeByteOff p off_in_pktinfo_addr    ha
+        pokeByteOff p off_in_pktinfo_addr ha
     peek p = do
-        n  <- peekByteOff p off_in_pktinfo_ifindex
+        n <- peekByteOff p off_in_pktinfo_ifindex
         ha <- peekByteOff p off_in_pktinfo_addr
         return $ IPv4PktInfo n 0 ha
 
 ----------------------------------------------------------------
 
 -- | Network interface ID and IPv6 address (@struct in6_pktinfo@).
-data IPv6PktInfo = IPv6PktInfo
-    Int          -- ^ interface index (ipi6_ifindex)
-    HostAddress6 -- ^ the destination address of a received packet, or
-                 --   the source address of one to send (ipi6_addr)
+data IPv6PktInfo
+    = IPv6PktInfo
+        Int
+        -- ^ interface index (ipi6_ifindex)
+        HostAddress6
+        -- ^ the destination address of a received packet, or
+        --   the source address of one to send (ipi6_addr)
     deriving (Eq)
 
 instance Show IPv6PktInfo where
@@ -204,14 +220,14 @@ instance ControlMessage IPv6PktInfo where
     encodeCmsg = encodeStorableCmsg
 
 instance Storable IPv6PktInfo where
-    sizeOf    ~_ = size_in6_pktinfo
+    sizeOf ~_ = size_in6_pktinfo
     alignment ~_ = align_in6_pktinfo
     poke p (IPv6PktInfo n ha6) = do
         pokeByteOff p off_in6_pktinfo_ifindex (fromIntegral n :: CInt)
-        pokeByteOff p off_in6_pktinfo_addr    (In6Addr ha6)
+        pokeByteOff p off_in6_pktinfo_addr (In6Addr ha6)
     peek p = do
         In6Addr ha6 <- peekByteOff p off_in6_pktinfo_addr
-        n :: ULONG  <- peekByteOff p off_in6_pktinfo_ifindex
+        n :: ULONG <- peekByteOff p off_in6_pktinfo_ifindex
         return $ IPv6PktInfo (fromIntegral n) ha6
 
 ----------------------------------------------------------------
@@ -239,7 +255,7 @@ instance Show CmsgId where
     showsPrec = bijectiveShow cmsgIdBijection def
       where
         defname = "CmsgId"
-        unId = \(CmsgId l t) -> (l,t)
+        unId = \(CmsgId l t) -> (l, t)
         def = defShow defname unId showIntInt
 
 instance Read CmsgId where

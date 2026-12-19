@@ -4,20 +4,20 @@
 #include "HsNetDef.h"
 
 module Network.Socket.Unix (
-    isUnixDomainSocketAvailable
-  , socketPair
-  , sendFd
-  , recvFd
-  , getPeerCredential
-  , getPeerCred
-  , getPeerEid
-  ) where
+    isUnixDomainSocketAvailable,
+    socketPair,
+    sendFd,
+    recvFd,
+    getPeerCredential,
+    getPeerCred,
+    getPeerEid,
+) where
 
 import Foreign.Marshal.Alloc (allocaBytes)
 import Network.Socket.Buffer
 import Network.Socket.Imports
 import Network.Socket.Types
-import System.Posix.Types (Fd(..))
+import System.Posix.Types (Fd (..))
 
 #if defined(mingw32_HOST_OS)
 import Network.Socket.Win32.Cmsg
@@ -95,7 +95,7 @@ instance Storable PeerCred where
 #else
 getPeerCred _ = return (0, 0, 0)
 #endif
-{-# Deprecated getPeerCred "Use getPeerCredential instead" #-}
+{-# DEPRECATED getPeerCred "Use getPeerCredential instead" #-}
 
 -- | Returns the userID and groupID of the peer of
 --   a UNIX-domain socket.
@@ -119,7 +119,7 @@ foreign import CALLCONV unsafe "getpeereid"
 getPeerEid _ = return (0, 0)
 #endif
 
-{-# Deprecated getPeerEid "Use getPeerCredential instead" #-}
+{-# DEPRECATED getPeerEid "Use getPeerCredential instead" #-}
 
 -- | Whether or not UNIX-domain sockets are available.
 --   'AF_UNIX' is supported on Windows since 3.1.3.0.
@@ -134,7 +134,7 @@ isUnixDomainSocketAvailable = True
 sendFd :: Socket -> CInt -> IO ()
 sendFd s outfd = void $ allocaBytes dummyBufSize $ \buf -> do
     let cmsg = encodeCmsg [Fd outfd]
-    sendBufMsg s NullSockAddr [(buf,dummyBufSize)] [cmsg] mempty
+    sendBufMsg s NullSockAddr [(buf, dummyBufSize)] [cmsg] mempty
   where
     dummyBufSize = 1
 
@@ -145,10 +145,10 @@ sendFd s outfd = void $ allocaBytes dummyBufSize $ \buf -> do
 --   This function does not work on Windows.
 recvFd :: Socket -> IO CInt
 recvFd s = allocaBytes dummyBufSize $ \buf -> do
-    (NullSockAddr, _, cmsgs, _) <- recvBufMsg s [(buf,dummyBufSize)] 32 mempty
+    (NullSockAddr, _, cmsgs, _) <- recvBufMsg s [(buf, dummyBufSize)] 32 mempty
     case (lookupCmsg CmsgIdFds cmsgs >>= decodeCmsg) :: Maybe [Fd] of
-      Just (Fd fd : _) -> return fd
-      _                -> return (-1)
+        Just (Fd fd : _) -> return fd
+        _ -> return (-1)
   where
     dummyBufSize = 16
 
@@ -156,8 +156,9 @@ recvFd s = allocaBytes dummyBufSize $ \buf -> do
 --   On Windows, this function emulates socketpair() with a TCP connection
 --   over the loopback interface, whatever the arguments are: there an
 --   'AF_UNIX' recv may miss the peer's close and wait for ever.
-socketPair :: Family              -- Family Name (usually AF_UNIX)
-           -> SocketType          -- Socket Type (usually Stream)
-           -> ProtocolNumber      -- Protocol Number
-           -> IO (Socket, Socket) -- unnamed and connected.
+socketPair
+    :: Family -- Family Name (usually AF_UNIX)
+    -> SocketType -- Socket Type (usually Stream)
+    -> ProtocolNumber -- Protocol Number
+    -> IO (Socket, Socket) -- unnamed and connected.
 socketPair = P.socketPair

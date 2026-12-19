@@ -13,30 +13,32 @@ import Data.ByteString.Internal
 import Foreign.ForeignPtr
 import Foreign.Marshal.Array (peekArray, pokeArray)
 import System.IO.Unsafe (unsafeDupablePerformIO)
-import System.Posix.Types (Fd(..))
+import System.Posix.Types (Fd (..))
 
 import Network.Socket.Cbits
 import Network.Socket.Imports
-import Network.Socket.Types
 import Network.Socket.ReadShow
+import Network.Socket.Types
 
 import qualified Text.Read as P
 
 -- | Control message (ancillary data) including a pair of level and type.
-data Cmsg = Cmsg {
-    -- | Which control message this is.
-    cmsgId   :: CmsgId
-    -- | Its data, as the OS lays it out: see 'decodeCmsg'.
-  , cmsgData :: ByteString
-  } deriving (Eq, Show)
+data Cmsg = Cmsg
+    { cmsgId :: CmsgId
+    -- ^ Which control message this is.
+    , cmsgData :: ByteString
+    -- ^ Its data, as the OS lays it out: see 'decodeCmsg'.
+    }
+    deriving (Eq, Show)
 
 ----------------------------------------------------------------
 
 -- | Identifier of control message (ancillary data).
-data CmsgId = CmsgId {
-    cmsgLevel :: CInt
-  , cmsgType  :: CInt
-  } deriving (Eq)
+data CmsgId = CmsgId
+    { cmsgLevel :: CInt
+    , cmsgType :: CInt
+    }
+    deriving (Eq)
 
 -- | Unsupported identifier
 pattern UnsupportedCmsgId :: CmsgId
@@ -93,7 +95,7 @@ class ControlMessage a where
     encodeCmsg :: a -> Cmsg
     decodeCmsg :: Cmsg -> Maybe a
 
-encodeStorableCmsg :: forall a . (ControlMessage a, Storable a) => a -> Cmsg
+encodeStorableCmsg :: forall a. (ControlMessage a, Storable a) => a -> Cmsg
 encodeStorableCmsg x = unsafeDupablePerformIO $ do
     bs <- create siz $ \p0 -> do
         let p = castPtr p0
@@ -103,11 +105,12 @@ encodeStorableCmsg x = unsafeDupablePerformIO $ do
   where
     siz = sizeOf x
 
-decodeStorableCmsg :: forall a . (ControlMessage a, Storable a) => Cmsg -> Maybe a
+decodeStorableCmsg
+    :: forall a. (ControlMessage a, Storable a) => Cmsg -> Maybe a
 decodeStorableCmsg (Cmsg cmsid (PS fptr off len))
-  | cid /= cmsid = Nothing
-  | len < siz    = Nothing
-  | otherwise    = unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
+    | cid /= cmsid = Nothing
+    | len < siz = Nothing
+    | otherwise = unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
         let p = castPtr (p0 `plusPtr` off)
         Just <$> peek p
   where
@@ -161,14 +164,24 @@ instance ControlMessage IPv6TClass where
 ----------------------------------------------------------------
 
 -- | Network interface ID and IPv4 addresses (@struct in_pktinfo@).
-data IPv4PktInfo = IPv4PktInfo
-    Int         -- ^ interface index (ipi_ifindex)
-    HostAddress -- ^ the local address (ipi_spec_dst)
-    HostAddress -- ^ the destination address in the packet's header (ipi_addr)
+data IPv4PktInfo
+    = IPv4PktInfo
+        Int
+        -- ^ interface index (ipi_ifindex)
+        HostAddress
+        -- ^ the local address (ipi_spec_dst)
+        HostAddress
+        -- ^ the destination address in the packet's header (ipi_addr)
     deriving (Eq)
 
 instance Show IPv4PktInfo where
-    show (IPv4PktInfo n sa ha) = "IPv4PktInfo " ++ show n ++ " " ++ show (hostAddressToTuple sa) ++ " " ++ show (hostAddressToTuple ha)
+    show (IPv4PktInfo n sa ha) =
+        "IPv4PktInfo "
+            ++ show n
+            ++ " "
+            ++ show (hostAddressToTuple sa)
+            ++ " "
+            ++ show (hostAddressToTuple ha)
 
 instance ControlMessage IPv4PktInfo where
     controlMessageId = CmsgIdIPv4PktInfo
@@ -176,29 +189,32 @@ instance ControlMessage IPv4PktInfo where
     decodeCmsg = decodeStorableCmsg
 
 instance Storable IPv4PktInfo where
-    sizeOf    ~_ = if haveIPv4PktInfo then size_in_pktinfo else 0
+    sizeOf ~_ = if haveIPv4PktInfo then size_in_pktinfo else 0
     alignment ~_ = if haveIPv4PktInfo then alignment (0 :: CInt) else 1
     poke p (IPv4PktInfo n sa ha)
-      | haveIPv4PktInfo = do
-          pokeByteOff p off_in_pktinfo_ifindex  (fromIntegral n :: CInt)
-          pokeByteOff p off_in_pktinfo_spec_dst sa
-          pokeByteOff p off_in_pktinfo_addr     ha
-      | otherwise = error "Unsupported control message type"
+        | haveIPv4PktInfo = do
+            pokeByteOff p off_in_pktinfo_ifindex (fromIntegral n :: CInt)
+            pokeByteOff p off_in_pktinfo_spec_dst sa
+            pokeByteOff p off_in_pktinfo_addr ha
+        | otherwise = error "Unsupported control message type"
     peek p
-      | haveIPv4PktInfo = do
-          n  <- peekByteOff p off_in_pktinfo_ifindex
-          sa <- peekByteOff p off_in_pktinfo_spec_dst
-          ha <- peekByteOff p off_in_pktinfo_addr
-          return $ IPv4PktInfo n sa ha
-      | otherwise = error "Unsupported control message type"
+        | haveIPv4PktInfo = do
+            n <- peekByteOff p off_in_pktinfo_ifindex
+            sa <- peekByteOff p off_in_pktinfo_spec_dst
+            ha <- peekByteOff p off_in_pktinfo_addr
+            return $ IPv4PktInfo n sa ha
+        | otherwise = error "Unsupported control message type"
 
 ----------------------------------------------------------------
 
 -- | Network interface ID and IPv6 address (@struct in6_pktinfo@).
-data IPv6PktInfo = IPv6PktInfo
-    Int          -- ^ interface index (ipi6_ifindex)
-    HostAddress6 -- ^ the destination address of a received packet, or
-                 --   the source address of one to send (ipi6_addr)
+data IPv6PktInfo
+    = IPv6PktInfo
+        Int
+        -- ^ interface index (ipi6_ifindex)
+        HostAddress6
+        -- ^ the destination address of a received packet, or
+        --   the source address of one to send (ipi6_addr)
     deriving (Eq)
 
 instance Show IPv6PktInfo where
@@ -210,19 +226,19 @@ instance ControlMessage IPv6PktInfo where
     decodeCmsg = decodeStorableCmsg
 
 instance Storable IPv6PktInfo where
-    sizeOf    ~_ = if haveIPv6PktInfo then size_in6_pktinfo else 0
+    sizeOf ~_ = if haveIPv6PktInfo then size_in6_pktinfo else 0
     alignment ~_ = if haveIPv6PktInfo then alignment (0 :: CInt) else 1
     poke p (IPv6PktInfo n ha6)
-      | haveIPv6PktInfo = do
-          pokeByteOff p off_in6_pktinfo_ifindex (fromIntegral n :: CInt)
-          pokeByteOff p off_in6_pktinfo_addr    (In6Addr ha6)
-      | otherwise = error "Unsupported control message type"
+        | haveIPv6PktInfo = do
+            pokeByteOff p off_in6_pktinfo_ifindex (fromIntegral n :: CInt)
+            pokeByteOff p off_in6_pktinfo_addr (In6Addr ha6)
+        | otherwise = error "Unsupported control message type"
     peek p
-      | haveIPv6PktInfo = do
-          In6Addr ha6 <- peekByteOff p off_in6_pktinfo_addr
-          n :: CInt   <- peekByteOff p off_in6_pktinfo_ifindex
-          return $ IPv6PktInfo (fromIntegral n) ha6
-      | otherwise = error "Unsupported control message type"
+        | haveIPv6PktInfo = do
+            In6Addr ha6 <- peekByteOff p off_in6_pktinfo_addr
+            n :: CInt <- peekByteOff p off_in6_pktinfo_ifindex
+            return $ IPv6PktInfo (fromIntegral n) ha6
+        | otherwise = error "Unsupported control message type"
 
 ----------------------------------------------------------------
 
@@ -234,18 +250,18 @@ instance ControlMessage [Fd] where
             let p = castPtr p0
             pokeArray p fds
         return $ Cmsg CmsgIdFds bs
-        where
-            siz = sizeOf (undefined :: Fd) * length fds
+      where
+        siz = sizeOf (undefined :: Fd) * length fds
 
     decodeCmsg (Cmsg cmsid (PS fptr off len))
         | cmsid /= CmsgIdFds = Nothing
-        | otherwise          =
+        | otherwise =
             unsafeDupablePerformIO $ withForeignPtr fptr $ \p0 -> do
                 let p = castPtr (p0 `plusPtr` off)
                     numFds = len `div` sizeOfFd
                 Just <$> peekArray numFds p
-        where
-            sizeOfFd = sizeOf (undefined :: Fd)
+      where
+        sizeOfFd = sizeOf (undefined :: Fd)
 
 cmsgIdBijection :: Bijection CmsgId String
 cmsgIdBijection =
@@ -263,7 +279,7 @@ instance Show CmsgId where
     showsPrec = bijectiveShow cmsgIdBijection def
       where
         defname = "CmsgId"
-        unId = \(CmsgId l t) -> (l,t)
+        unId = \(CmsgId l t) -> (l, t)
         def = defShow defname unId showIntInt
 
 instance Read CmsgId where

@@ -44,8 +44,9 @@ throwSocketErrorIfMinus1RetryMayBlock
     :: (Eq a, Num a) => String -> IO b -> IO a -> IO a
 throwSocketErrorIfMinus1RetryMayBlock name on_block act =
     throwErrnoIfMinus1RetryMayBlock name act on_block
-{-# SPECIALIZE throwSocketErrorIfMinus1RetryMayBlock
-        :: String -> IO b -> IO CInt -> IO CInt #-}
+{-# SPECIALIZE throwSocketErrorIfMinus1RetryMayBlock ::
+    String -> IO b -> IO CInt -> IO CInt
+    #-}
 
 throwSocketErrorIfMinus1RetryMayBlockBut
     :: (Eq a, Num a) => (CInt -> Bool) -> String -> IO b -> IO a -> IO a

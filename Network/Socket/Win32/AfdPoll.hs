@@ -10,10 +10,17 @@ module Network.Socket.Win32.AfdPoll (
 ) where
 
 import Control.Concurrent (forkIOWithUnmask, killThread)
+import Control.Concurrent.STM (
+    STM,
+    atomically,
+    newEmptyTMVarIO,
+    putTMVar,
+    readTMVar,
+    throwSTM,
+ )
+import qualified Control.Exception as E
 import Control.Monad (when)
 import Data.Bits ((.&.))
-import Control.Concurrent.STM (STM, atomically, newEmptyTMVarIO, putTMVar, readTMVar, throwSTM)
-import qualified Control.Exception as E
 import Foreign.C.Types (CInt (..), CUIntPtr (..), CULong (..))
 import Foreign.Marshal.Alloc (allocaBytes)
 import Foreign.Ptr (Ptr, castPtr, wordPtrToPtr)
@@ -44,17 +51,23 @@ afdWait name events s = withFdSocket s $ \fd -> do
                 when (got .&. events == 0) loop
         loop
   where
-    pollOnce fd info = fmap (const ()) $
-        Mgr.withException name $
-            Mgr.withOverlapped name (wordPtrToPtr $ fromIntegral fd) 0
-                (\ov -> do
-                    rc <- c_afd_poll fd events info (castPtr ov)
-                    return $
-                        if rc == 0 || rc == errorIoPending
-                            then Mgr.CbPending
-                            else Mgr.CbError (fromIntegral rc))
-                (\err _ ->
-                    if err == 0 then Mgr.ioSuccess 0 else Mgr.ioFailed err)
+    pollOnce fd info =
+        fmap (const ()) $
+            Mgr.withException name $
+                Mgr.withOverlapped
+                    name
+                    (wordPtrToPtr $ fromIntegral fd)
+                    0
+                    ( \ov -> do
+                        rc <- c_afd_poll fd events info (castPtr ov)
+                        return $
+                            if rc == 0 || rc == errorIoPending
+                                then Mgr.CbPending
+                                else Mgr.CbError (fromIntegral rc)
+                    )
+                    ( \err _ ->
+                        if err == 0 then Mgr.ioSuccess 0 else Mgr.ioFailed err
+                    )
     errorIoPending = 997
 
 -- | 'afdWait' as an STM action, and an action cancelling it.  The wait

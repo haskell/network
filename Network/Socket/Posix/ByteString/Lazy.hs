@@ -11,14 +11,15 @@ import Data.ByteString.Unsafe (unsafeUseAsCStringLen)
 import Foreign.Marshal.Array (allocaArray)
 
 import Network.Socket.ByteString.IO (waitWhen0)
-import Network.Socket.Posix.ByteString (c_writev)
 import Network.Socket.Imports
 import Network.Socket.Internal
+import Network.Socket.Posix.ByteString (c_writev)
 import Network.Socket.Posix.IOVec (IOVec (IOVec))
 import Network.Socket.Types
 
 -- -----------------------------------------------------------------------------
 -- Sending
+
 -- | Send data to the socket, as much as one system call takes, and
 --   return the number of bytes sent: use 'sendAll' to send them all.  On
 --   POSIX, it sends up to 1024 chunks, stopping after the one which
