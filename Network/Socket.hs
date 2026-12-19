@@ -345,16 +345,6 @@ module Network.Socket (
     recvFd,
     getPeerCredential,
 
-    -- * Name information
-    getNameInfo,
-    getnameinfo,
-    NameInfoQuery (..),
-    NameInfoFlag (..),
-
-    -- * Host name information
-    getHostName,
-    HostName,
-
     -- * Buffer-based sending and receiving
 
     -- ** Basic
@@ -436,6 +426,12 @@ module Network.Socket (
     waitWriteSocketSTM,
     waitAndCancelWriteSocketSTM,
 
+    -- * Name information
+    getNameInfo,
+    getnameinfo,
+    NameInfoQuery (..),
+    NameInfoFlag (..),
+
     -- * Errors of getaddrinfo and getnameinfo
     GaiError (
         EAI_ADDRFAMILY,
@@ -454,6 +450,10 @@ module Network.Socket (
     ),
     gaiErrorCode,
     gaiErrorString,
+
+    -- * Local host name
+    getHostName,
+    HostName,
 
     -- * Special constants
     maxListenQueue,
