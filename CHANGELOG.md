@@ -15,7 +15,7 @@ with isDoesNotExistError no longer catches this one.  EAI_SYSTEM is raised
 as its errno.  The messages of the codes which network names are glibc's
 English on every OS, Windows included, rather than gai_strerror's.
 
-* Basic support for WINIO
+* Basic support for WinIO
   [#509](https://github.com/haskell/network/pull/509)
 * Multicast support
   [#614](https://github.com/haskell/network/pull/614)
@@ -32,12 +32,12 @@ English on every OS, Windows included, rather than gai_strerror's.
   [#621](https://github.com/haskell/network/pull/621)
 * Fixing the misspelled WSAEACCES error description on Windows.
   [#622](https://github.com/haskell/network/pull/622)
-* WINIO: loading WSASendMsg and WSARecvMsg from Haskell so that they can be
+* WinIO: loading WSASendMsg and WSARecvMsg from Haskell so that they can be
   issued asynchronously.
   [#626](https://github.com/haskell/network/pull/626)
-* WINIO: fixing a spurious EOF when a recv completes synchronously.
+* WinIO: fixing a spurious EOF when a recv completes synchronously.
   [#626](https://github.com/haskell/network/pull/626)
-* WINIO: raising the ICMP unreachable of a connected datagram socket
+* WinIO: raising the ICMP unreachable of a connected datagram socket
   rather than taking it as an empty datagram.
   [#631](https://github.com/haskell/network/pull/631)
 * Adding acceptWith, recvWith, recvFromWith, recvBufWith and recvBufFromWith, which take an STM action
@@ -61,11 +61,6 @@ English on every OS, Windows included, rather than gai_strerror's.
   reports it to every datagram socket, so one reply bouncing off a
   client which had gone ended a server's receive loop; socket turns that
   off and connect turns it back on.
-  [#631](https://github.com/haskell/network/pull/631)
-* The readiness based waitReadSocketSTM and waitWriteSocketSTM cannot
-  work on Windows, where completion ports report that an operation has
-  finished rather than that one could be started, and now say so
-  instead of blocking forever.
   [#631](https://github.com/haskell/network/pull/631)
 * Add unsafeClose
   [#629](https://github.com/haskell/network/pull/629)
