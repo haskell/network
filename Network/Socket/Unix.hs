@@ -19,11 +19,10 @@ import Network.Socket.Imports
 import Network.Socket.Types
 import System.Posix.Types (Fd (..))
 
+import Network.Socket.Cmsg
 #if defined(mingw32_HOST_OS)
-import Network.Socket.Win32.Cmsg
 import qualified Network.Socket.Win32.Unix as P
 #else
-import Network.Socket.Posix.Cmsg
 import qualified Network.Socket.Posix.Unix as P
 #endif
 

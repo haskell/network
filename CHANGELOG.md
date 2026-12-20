@@ -144,6 +144,8 @@ Windows, instead of the messages of gai_strerror.
   [#677](https://github.com/haskell/network/pull/677)
 * Lazy send: one gathering write on Windows too
   [#678](https://github.com/haskell/network/pull/678)
+* Merge the POSIX and Windows Cmsg modules
+  [#679](https://github.com/haskell/network/pull/679)
 
 ## Version 3.2.9.0
 

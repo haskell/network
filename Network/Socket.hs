@@ -491,6 +491,7 @@ import Network.Socket.Posix.HostName(getHostName)
 #else
 import Network.Socket.Win32.HostName(getHostName)
 #endif
+import Network.Socket.Cmsg
 import Network.Socket.Internal
 import Network.Socket.Name hiding (getPeerName, getSocketName)
 import Network.Socket.Options
@@ -510,11 +511,6 @@ import Network.Socket.Wait (
     withReadable,
     withWritable,
  )
-#if !defined(mingw32_HOST_OS)
-import Network.Socket.Posix.Cmsg
-#else
-import Network.Socket.Win32.Cmsg
-#endif
 
 -- $sockaddr
 --

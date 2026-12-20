@@ -1157,20 +1157,24 @@ pattern C_CMSG_IPV4_PKTINFO_LVL, C_CMSG_IPV4_PKTINFO_TYP :: CInt
 #if defined(IP_PKTINFO)
 pattern C_CMSG_IPV4_PKTINFO_LVL = #const IPPROTO_IP
 pattern C_CMSG_IPV4_PKTINFO_TYP = #const IP_PKTINFO
-haveIPv4PktInfo :: Bool
+haveIPv4PktInfo, haveIPv4PktInfoSpecDst :: Bool
 haveIPv4PktInfo = True
-size_in_pktinfo, off_in_pktinfo_ifindex, off_in_pktinfo_spec_dst, off_in_pktinfo_addr :: Int
+haveIPv4PktInfoSpecDst = True
+size_in_pktinfo, align_in_pktinfo, off_in_pktinfo_ifindex, off_in_pktinfo_spec_dst, off_in_pktinfo_addr :: Int
 size_in_pktinfo         = #size struct in_pktinfo
+align_in_pktinfo        = #alignment struct in_pktinfo
 off_in_pktinfo_ifindex  = #offset struct in_pktinfo, ipi_ifindex
 off_in_pktinfo_spec_dst = #offset struct in_pktinfo, ipi_spec_dst
 off_in_pktinfo_addr     = #offset struct in_pktinfo, ipi_addr
 #else
 pattern C_CMSG_IPV4_PKTINFO_LVL = -1
 pattern C_CMSG_IPV4_PKTINFO_TYP = -1
-haveIPv4PktInfo :: Bool
+haveIPv4PktInfo, haveIPv4PktInfoSpecDst :: Bool
 haveIPv4PktInfo = False
-size_in_pktinfo, off_in_pktinfo_ifindex, off_in_pktinfo_spec_dst, off_in_pktinfo_addr :: Int
+haveIPv4PktInfoSpecDst = False
+size_in_pktinfo, align_in_pktinfo, off_in_pktinfo_ifindex, off_in_pktinfo_spec_dst, off_in_pktinfo_addr :: Int
 size_in_pktinfo         = 0
+align_in_pktinfo        = 1
 off_in_pktinfo_ifindex  = 0
 off_in_pktinfo_spec_dst = 0
 off_in_pktinfo_addr     = 0
@@ -1182,8 +1186,9 @@ pattern C_CMSG_IPV6_PKTINFO_LVL = #const IPPROTO_IPV6
 pattern C_CMSG_IPV6_PKTINFO_TYP = #const IPV6_PKTINFO
 haveIPv6PktInfo :: Bool
 haveIPv6PktInfo = True
-size_in6_pktinfo, off_in6_pktinfo_ifindex, off_in6_pktinfo_addr :: Int
+size_in6_pktinfo, align_in6_pktinfo, off_in6_pktinfo_ifindex, off_in6_pktinfo_addr :: Int
 size_in6_pktinfo        = #size struct in6_pktinfo
+align_in6_pktinfo       = #alignment struct in6_pktinfo
 off_in6_pktinfo_ifindex = #offset struct in6_pktinfo, ipi6_ifindex
 off_in6_pktinfo_addr    = #offset struct in6_pktinfo, ipi6_addr
 #else
@@ -1191,8 +1196,9 @@ pattern C_CMSG_IPV6_PKTINFO_LVL = -1
 pattern C_CMSG_IPV6_PKTINFO_TYP = -1
 haveIPv6PktInfo :: Bool
 haveIPv6PktInfo = False
-size_in6_pktinfo, off_in6_pktinfo_ifindex, off_in6_pktinfo_addr :: Int
+size_in6_pktinfo, align_in6_pktinfo, off_in6_pktinfo_ifindex, off_in6_pktinfo_addr :: Int
 size_in6_pktinfo        = 0
+align_in6_pktinfo       = 1
 off_in6_pktinfo_ifindex = 0
 off_in6_pktinfo_addr    = 0
 #endif
@@ -1274,15 +1280,27 @@ pattern C_CMSG_IPV6_PKTINFO_LVL, C_CMSG_IPV6_PKTINFO_TYP :: CInt
 pattern C_CMSG_IPV6_PKTINFO_LVL = #const IPPROTO_IPV6
 pattern C_CMSG_IPV6_PKTINFO_TYP = #const IPV6_PKTINFO
 
-size_in_pktinfo, align_in_pktinfo, off_in_pktinfo_ifindex, off_in_pktinfo_addr :: Int
-size_in_pktinfo        = #size IN_PKTINFO
-align_in_pktinfo       = #alignment IN_PKTINFO
-off_in_pktinfo_ifindex = #offset IN_PKTINFO, ipi_ifindex
-off_in_pktinfo_addr    = #offset IN_PKTINFO, ipi_addr
+-- IN_PKTINFO has no ipi_spec_dst.
+haveIPv4PktInfo, haveIPv4PktInfoSpecDst :: Bool
+haveIPv4PktInfo = True
+haveIPv4PktInfoSpecDst = False
+size_in_pktinfo, align_in_pktinfo, off_in_pktinfo_ifindex, off_in_pktinfo_spec_dst, off_in_pktinfo_addr :: Int
+size_in_pktinfo         = #size IN_PKTINFO
+align_in_pktinfo        = #alignment IN_PKTINFO
+off_in_pktinfo_ifindex  = #offset IN_PKTINFO, ipi_ifindex
+off_in_pktinfo_spec_dst = 0
+off_in_pktinfo_addr     = #offset IN_PKTINFO, ipi_addr
 
+haveIPv6PktInfo :: Bool
+haveIPv6PktInfo = True
 size_in6_pktinfo, align_in6_pktinfo, off_in6_pktinfo_ifindex, off_in6_pktinfo_addr :: Int
 size_in6_pktinfo        = #size IN6_PKTINFO
 align_in6_pktinfo       = #alignment IN6_PKTINFO
 off_in6_pktinfo_ifindex = #offset IN6_PKTINFO, ipi6_ifindex
 off_in6_pktinfo_addr    = #offset IN6_PKTINFO, ipi6_addr
+
+-- Windows cannot pass descriptors.
+pattern C_CMSG_FDS_LVL, C_CMSG_FDS_TYP :: CInt
+pattern C_CMSG_FDS_LVL = -1
+pattern C_CMSG_FDS_TYP = -1
 #endif

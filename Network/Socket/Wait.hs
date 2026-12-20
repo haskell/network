@@ -49,16 +49,12 @@ import Network.Socket.Buffer
 #if defined(mingw32_HOST_OS)
 import Network.Socket.Cbits
 #endif
+import Network.Socket.Cmsg
 import Network.Socket.Flag
 import Network.Socket.Imports
 import Network.Socket.STM
 import Network.Socket.Syscall
 import Network.Socket.Types
-#if !defined(mingw32_HOST_OS)
-import Network.Socket.Posix.Cmsg
-#else
-import Network.Socket.Win32.Cmsg
-#endif
 
 -- | Running an action once the socket is readable, unless the 'STM'
 --   action fires first.  The 'STM' action is also looked at before

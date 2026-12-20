@@ -19,8 +19,8 @@ import Network.Socket.Cbits (
     off_cmsghdr_type,
     size_cmsghdr,
  )
+import Network.Socket.Cmsg
 import Network.Socket.Imports
-import Network.Socket.Posix.Cmsg
 import Network.Socket.Posix.MsgHdr
 import Network.Socket.Types
 

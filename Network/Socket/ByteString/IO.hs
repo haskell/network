@@ -64,13 +64,12 @@ import Foreign.ForeignPtr (withForeignPtr)
 import Network.Socket.Internal
 import System.Posix.Types (Fd (..))
 
+import Network.Socket.Cmsg
 import Network.Socket.Flag
 import Network.Socket.SockAddr (annotateWithSocket)
 #if !defined(mingw32_HOST_OS)
-import Network.Socket.Posix.Cmsg
 import qualified Network.Socket.Posix.ByteString as P
 #else
-import Network.Socket.Win32.Cmsg
 import qualified Network.Socket.Win32.ByteString as P
 #endif
 

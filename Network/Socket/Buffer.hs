@@ -16,14 +16,13 @@ module Network.Socket.Buffer (
 import GHC.IO.Exception (IOErrorType (InvalidArgument))
 import System.IO.Error (ioeSetErrorString, mkIOError)
 
+import Network.Socket.Cmsg (Cmsg)
 import Network.Socket.Flag
 import Network.Socket.Imports
 import Network.Socket.Types
 #if defined(mingw32_HOST_OS)
-import Network.Socket.Win32.Cmsg (Cmsg)
 import qualified Network.Socket.Win32.Buffer as P
 #else
-import Network.Socket.Posix.Cmsg (Cmsg)
 import qualified Network.Socket.Posix.Buffer as P
 #endif
 

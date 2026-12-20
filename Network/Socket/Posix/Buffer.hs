@@ -16,7 +16,7 @@ import Foreign.Marshal.Utils (with)
 import System.Posix.Types (Fd (..))
 
 import Network.Socket.Cbits (msgCmsgCloexec)
-import Network.Socket.Posix.Cmsg
+import Network.Socket.Cmsg
 import Network.Socket.Posix.CmsgHdr
 import Network.Socket.Posix.Fcntl (setCloseOnExecIfNeeded)
 import Network.Socket.Posix.IOVec
