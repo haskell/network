@@ -9,11 +9,11 @@ later in 9.12, or 9.14.2 or later).  Link executables with
 POSIX.  A stream reset is raised as an error rather than taken for the end
 of the stream.
 
-getAddrInfo raises EAI_AGAIN as ResourceExhausted, not NoSuchThing.
-glibc returns EAI_AGAIN when the host is offline.  isDoesNotExistError no
-longer catches this error.  EAI_SYSTEM is raised as its errno.  For the codes
+`getAddrInfo` raises `EAI_AGAIN` as `ResourceExhausted`, not `NoSuchThing`.
+glibc returns `EAI_AGAIN` when the host is offline.  `isDoesNotExistError` no
+longer catches this error.  `EAI_SYSTEM` is raised as its errno.  For the codes
 that network defines, the messages are glibc's English ones on every OS,
-including Windows, not those of gai_strerror.
+including Windows, not those of `gai_strerror`.
 
 Breaking changes:
 
@@ -21,15 +21,15 @@ Breaking changes:
   [#644](https://github.com/haskell/network/pull/644)
 * WinIO the POSIX way: non-blocking sockets, readiness-based give-ups
   [#643](https://github.com/haskell/network/pull/643)
-* Make CSocket as wide as SOCKET on Windows
+* Make `CSocket` as wide as `SOCKET` on Windows
   [#646](https://github.com/haskell/network/pull/646)
 * Support GHC 9.4 or later only
   [#645](https://github.com/haskell/network/pull/645)
-* Add getaddrinfo and getnameinfo returning GaiError
+* Add `getaddrinfo` and `getnameinfo` returning `GaiError`
   [#657](https://github.com/haskell/network/pull/657)
-* Drop the configure script
+* Drop the `configure` script
   [#670](https://github.com/haskell/network/pull/670)
-* Check socketToFd's dup and drop #if from Network.Socket.Internal's exports
+* Check `socketToFd`'s dup and drop `#if` from `Network.Socket.Internal`'s exports
   [#677](https://github.com/haskell/network/pull/677)
 
 Other changes:
@@ -40,7 +40,7 @@ Other changes:
   [#614](https://github.com/haskell/network/pull/614)
 * Port the give-up API of 3.2.10.0 to 3.2.12.0 to master
   [#631](https://github.com/haskell/network/pull/631)
-* Add getHostName
+* Add `getHostName`
   [#621](https://github.com/haskell/network/pull/621)
 * Fix typo for `WSAEACCES` on Windows
   [#622](https://github.com/haskell/network/pull/622)
@@ -49,29 +49,29 @@ Other changes:
 * WinIO: raise the ICMP unreachable of a connected datagram socket
   instead of returning an empty datagram
   [#631](https://github.com/haskell/network/pull/631)
-* Add unsafeClose
+* Add `unsafeClose`
   [#629](https://github.com/haskell/network/pull/629)
-* Emulate socketPair with TCP over loopback on Windows
+* Emulate `socketPair` with TCP over loopback on Windows
   [#630](https://github.com/haskell/network/pull/630)
-* Pick the WinIO test option in the cabal file, not in configure
+* Pick the WinIO test option in the cabal file, not in `configure`
   [#628](https://github.com/haskell/network/pull/628)
 * dontfrag for WINE
   [#605](https://github.com/haskell/network/pull/605)
-* Call fcntl through a non-variadic wrapper
+* Call `fcntl` through a non-variadic wrapper
   [#634](https://github.com/haskell/network/pull/634)
-* Give Winsock errors the IOErrorType of their errno
+* Give Winsock errors the `IOErrorType` of their errno
   [#637](https://github.com/haskell/network/pull/637)
 * WinIO: skip the completion port when a socket request finishes at once
   [#639](https://github.com/haskell/network/pull/639)
-* Describe getaddrinfo errors on Windows with the Winsock table
+* Describe `getaddrinfo` errors on Windows with the Winsock table
   [#640](https://github.com/haskell/network/pull/640)
-* Wait for readiness on Windows through IOCTL_AFD_POLL under WinIO
+* Wait for readiness on Windows through `IOCTL_AFD_POLL` under WinIO
   [#641](https://github.com/haskell/network/pull/641)
 * Split platform code into Posix and Win32 modules
   [#647](https://github.com/haskell/network/pull/647)
-* Raise a SetFileCompletionNotificationModes failure with its reason
+* Raise a `SetFileCompletionNotificationModes` failure with its reason
   [#648](https://github.com/haskell/network/pull/648)
-* HsNetDef.h: use ccall for aarch64 too
+* `HsNetDef.h`: use `ccall` for aarch64 too
   [#651](https://github.com/haskell/network/pull/651)
 * Map overlapped completion statuses to Winsock codes on Windows
   [#650](https://github.com/haskell/network/pull/650)
@@ -79,7 +79,7 @@ Other changes:
   [#652](https://github.com/haskell/network/pull/652)
 * Windows: make accepted sockets non-inheritable, as on POSIX
   [#655](https://github.com/haskell/network/pull/655)
-* Make descriptors received by recvmsg close-on-exec
+* Make descriptors received by `recvmsg` close-on-exec
   [#653](https://github.com/haskell/network/pull/653)
 * Read socket addresses with the length the kernel returns
   [#656](https://github.com/haskell/network/pull/656)
@@ -87,187 +87,187 @@ Other changes:
   [#659](https://github.com/haskell/network/pull/659)
 * Windows: wait only for the events asked for
   [#660](https://github.com/haskell/network/pull/660)
-* Add gracefulCloseWith, given up on through STM
+* Add `gracefulCloseWith`, given up on through `STM`
   [#658](https://github.com/haskell/network/pull/658)
-* acceptWith: keep to the give-up when another waiter takes the connection
+* `acceptWith`: keep to the give-up when another waiter takes the connection
   [#662](https://github.com/haskell/network/pull/662)
-* Export AcceptConn
+* Export `AcceptConn`
   [#664](https://github.com/haskell/network/pull/664)
 * Read the Win32 errors that GHC 9.14.2's WinIO completes with
   [#667](https://github.com/haskell/network/pull/667)
-* Map UserTimeout on Windows, macOS and FreeBSD, in milliseconds
+* Map `UserTimeout` on Windows, macOS and FreeBSD, in milliseconds
   [#672](https://github.com/haskell/network/pull/672)
-* Turn .hsc files which need no hsc2hs into .hs
+* Turn `.hsc` files which need no `hsc2hs` into `.hs`
   [#675](https://github.com/haskell/network/pull/675)
-* Lazy send: one gathering write on Windows too
+* Lazy `send`: one gathering write on Windows too
   [#678](https://github.com/haskell/network/pull/678)
-* Merge the POSIX and Windows Cmsg modules
+* Merge the POSIX and Windows `Cmsg` modules
   [#679](https://github.com/haskell/network/pull/679)
-* Split Network.Socket.Types
+* Split `Network.Socket.Types`
   [#680](https://github.com/haskell/network/pull/680)
 
 ## Version 3.2.17.0
 
-* Map UserTimeout on Windows, macOS and FreeBSD, in milliseconds
+* Map `UserTimeout` on Windows, macOS and FreeBSD, in milliseconds
   [#673](https://github.com/haskell/network/pull/673)
 
 ## Version 3.2.16.0
 
-* Export AcceptConn
+* Export `AcceptConn`
   [#665](https://github.com/haskell/network/pull/665)
 
 ## Version 3.2.15.0
 
-* acceptWith: keep to the give-up when another waiter takes the connection
+* `acceptWith`: keep to the give-up when another waiter takes the connection
   [#663](https://github.com/haskell/network/pull/663)
 
 ## Version 3.2.14.0
 
 * dontfrag for WINE
   [#605](https://github.com/haskell/network/pull/605)
-* Describe getaddrinfo errors on Windows with the Winsock table
+* Describe `getaddrinfo` errors on Windows with the Winsock table
   [#640](https://github.com/haskell/network/pull/640)
-* HsNetDef.h: use ccall for aarch64 too
+* `HsNetDef.h`: use `ccall` for aarch64 too
   [#651](https://github.com/haskell/network/pull/651)
 
 ## Version 3.2.13.0
 
-* Give Winsock errors the IOErrorType of their errno
+* Give Winsock errors the `IOErrorType` of their errno
   [#632](https://github.com/haskell/network/pull/632)
-* Regenerate configure, which 3.2.12.0 shipped stale, producing an invalid
-  network.buildinfo on Windows with GHC 9.14.2
+* Regenerate `configure`, which 3.2.12.0 shipped stale, producing an invalid
+  `network.buildinfo` on Windows with GHC 9.14.2
   [#633](https://github.com/haskell/network/issues/633)
 
 ## Version 3.2.12.0
 
-* Add unsafeGracefulClose and recvMsgWith
-* Return the bytes sent from sendMsg on Windows
-* Add withWritable, connectWith and the send functions which the caller can give up on
-* Raise the error which the first read of recvWith meets, rather than dropping it and waiting
-* Add recvBufMsgWith, sendBufMsgWith, the give-up functions of Network.Socket.Address and of Network.Socket.ByteString.Lazy
+* Add `unsafeGracefulClose` and `recvMsgWith`
+* Return the bytes sent from `sendMsg` on Windows
+* Add `withWritable`, `connectWith` and the send functions which the caller can give up on
+* Raise the error which the first read of `recvWith` meets, rather than dropping it and waiting
+* Add `recvBufMsgWith`, `sendBufMsgWith`, the give-up functions of `Network.Socket.Address` and of `Network.Socket.ByteString.Lazy`
 * On Windows, giving up on an operation no longer cancels other threads' operations on the socket
-* recvBufFromWith takes Ptr a, as recvBufFrom does
-* Emulate socketPair with TCP over loopback on Windows
+* `recvBufFromWith` takes `Ptr a`, as `recvBufFrom` does
+* Emulate `socketPair` with TCP over loopback on Windows
   [#630](https://github.com/haskell/network/pull/630)
-* Add isPortUnreachableError
+* Add `isPortUnreachableError`
 
 ## Version 3.2.11.0
 
-* Add unsafeClose
+* Add `unsafeClose`
   [#629](https://github.com/haskell/network/pull/629)
 
 ## Version 3.2.10.0
 
 * Multicast support
   [#614](https://github.com/haskell/network/pull/614)
-* Support for getHostName
+* Support for `getHostName`
   [#621](https://github.com/haskell/network/pull/621)
-* Adding acceptWith, recvWith, recvFromWith, recvBufWith and recvBufFromWith, which take an STM action
+* Adding `acceptWith`, `recvWith`, `recvFromWith`, `recvBufWith` and `recvBufFromWith`, which take an `STM` action
   beside the operation and let the caller give up on it without closing
-  the socket or interrupting the thread, and withReadable, which they are
+  the socket or interrupting the thread, and `withReadable`, which they are
   built from.
-* Adding isClosedSocketError and isTransientAcceptError, which name what
+* Adding `isClosedSocketError` and `isTransientAcceptError`, which name what
   an accept loop has to tell apart: a socket closed under it, one queued
   connection which failed, and the rest.
-* On Windows, the Winsock error code is kept in ioe_errno rather than
-  dropped.  Winsock reports every error as OtherError, so the code was
+* On Windows, the Winsock error code is kept in `ioe_errno` rather than
+  dropped.  Winsock reports every error as `OtherError`, so the code was
   the only thing telling them apart and it was only in the description.
-  isClosedSocketError and isTransientAcceptError read it, so an accept
+  `isClosedSocketError` and `isTransientAcceptError` read it, so an accept
   loop there now stops when its socket is closed and retries a
   connection the peer gave up on.
-* gracefulClose waits for the peer's FIN through recvBufWith, which is
+* `gracefulClose` waits for the peer's FIN through `recvBufWith`, which is
   one code path on every platform, and drains what arrived before it up
   to 128 KiB rather than reading once: data left unread makes close send
   RST.  It therefore keeps to its timeout on Windows, where
-  System.Timeout cannot cut a receive short and a peer which stayed open
+  `System.Timeout` cannot cut a receive short and a peer which stayed open
   and silent used to hold the caller for as long as it did.
-* gracefulClose reads its timeout as the milliseconds it is documented
-  to be without an event manager.  System.Timeout takes microseconds, so
+* `gracefulClose` reads its timeout as the milliseconds it is documented
+  to be without an event manager.  `System.Timeout` takes microseconds, so
   it was a thousandth of what was asked for.
 * On Windows, a datagram socket hears an ICMP unreachable which a send
   of its own caused only once it is connected, as on POSIX.  Winsock
   reports it to every datagram socket, so one reply bouncing off a
-  client which had gone ended a server's receive loop; socket turns that
-  off and connect turns it back on.
-* The readiness based waitReadSocketSTM and waitWriteSocketSTM cannot
+  client which had gone ended a server's receive loop; `socket` turns that
+  off and `connect` turns it back on.
+* The readiness based `waitReadSocketSTM` and `waitWriteSocketSTM` cannot
   work on Windows, where completion ports report that an operation has
   finished rather than that one could be started, and now say so
   instead of blocking forever.
 
 ## Version 3.2.9.0
 
-* Exporting recvBufNoWait.
+* Exporting `recvBufNoWait`.
 
 ## Version 3.2.8.0
 
-* sockopt: add IP_DONTFRAG/IP_MTU_DISCOVER option.
+* sockopt: add `IP_DONTFRAG`/`IP_MTU_DISCOVER` option.
   [#603](https://github.com/haskell/network/pull/603)
-* Add new SocketOption KeepInit.
+* Add new `SocketOption` `KeepInit`.
   [#600](https://github.com/haskell/network/pull/600)
-* Remove withSocketsDo from examples.
+* Remove `withSocketsDo` from examples.
   [#596](https://github.com/haskell/network/pull/596)
 
 ## Version 3.2.7.0
 
 * Using nested `bracket` for `gracefulClose`.
   [#591](https://github.com/haskell/network/issues/590)
-* Fix memory leak in getaddrinfo and make it async exception safe.
+* Fix memory leak in `getaddrinfo` and make it async exception safe.
   [#591](https://github.com/haskell/network/pull/591)
-* Make call to c_free async exception safe.
+* Make call to `c_free` async exception safe.
   [#592](https://github.com/haskell/network/pull/592)
 
 ## Version 3.2.6.0
 
-* fixing the Show instance of IPv4-mapped IPv6 address on little endian machines
+* fixing the `Show` instance of IPv4-mapped IPv6 address on little endian machines
 
 ## Version 3.2.5.0
 
-* `gracefulClose` based on STM racing and `timeout`.
+* `gracefulClose` based on `STM` racing and `timeout`.
   [#587](https://github.com/haskell/network/issues/587)
 
 ## Version 3.2.4.0
 
-* New API: setSockOptValue.
+* New API: `setSockOptValue`.
   [#588](https://github.com/haskell/network/issues/588)
 
 ## Version 3.2.3.0
 
-* Making getAddrInfo polymorphic
+* Making `getAddrInfo` polymorphic
   [#587](https://github.com/haskell/network/issues/587)
 
 ## Version 3.2.2.0
 
-* New API: waitReadSocketSTM, waitAndCancelReadSocketSTM,
-  waitWriteSocketSTM, waitAndCancelWriteSocketSTM
+* New API: `waitReadSocketSTM`, `waitAndCancelReadSocketSTM`,
+  `waitWriteSocketSTM`, `waitAndCancelWriteSocketSTM`
   [#586](https://github.com/haskell/network/issues/586)
 * Checking the length of ASCII string allowing trailing 0.
   [#585](https://github.com/haskell/network/issues/585)
 
 ## Version 3.2.1.0
 
-* Trying to release with the latest autoreconf.
-  Packing "network" in the local directory instead of CI.
-* Remove includes from .cabal-file
+* Trying to release with the latest `autoreconf`.
+  Packing `network` in the local directory instead of CI.
+* Remove includes from the `.cabal` file
   [#583](https://github.com/haskell/network/issues/583)
 * making gracefulClose more graceful
   [#580](https://github.com/haskell/network/issues/580)
-* Update config.guess, config.sub to their latest versions
+* Update `config.guess`, `config.sub` to their latest versions
   [#579](https://github.com/haskell/network/issues/579)
 
 ## Version 3.2.0.0
 
-* Breaking change: Using Strict and StrictData.
+* Breaking change: Using `Strict` and `StrictData`.
 * Breaking change: Allow a control message to contain multiple file descriptors
   [#567](https://github.com/haskell/network/issues/567)
-* Breaking change: CmsgIdFd -> CmsgIdFds
+* Breaking change: `CmsgIdFd` -> `CmsgIdFds`
   [#575](https://github.com/haskell/network/issues/575)
-* SocketTypes: use UnsupportedSocketType instead of -1.
+* `SocketType`: use `UnsupportedSocketType` instead of `-1`.
   [#560](https://github.com/haskell/network/issues/560)
-* Expose NullSockAddr, add send-with-fds functions.
+* Expose `NullSockAddr`, add send-with-fds functions.
   [#562](https://github.com/haskell/network/issues/562)
-* Allow bytestring-0.12 and replace deprecated memcpy by copyBytes.
+* Allow `bytestring-0.12` and replace deprecated `memcpy` by `copyBytes`.
   [#564](https://github.com/haskell/network/issues/564)
-* Close file descriptor in accept when exception happens
+* Close file descriptor in `accept` when exception happens
   [#569](https://github.com/haskell/network/issues/569)
 * Bump CI to GHC 9.8 and latest versions of actions
   [#573](https://github.com/haskell/network/issues/573)
@@ -281,16 +281,16 @@ Other changes:
 
 ## Version 3.1.4.0
 
-* Install and use afunix_compat.h header.
+* Install and use `afunix_compat.h` header.
   [#556](https://github.com/haskell/network/pull/556)
-* Supporting SO_SNDTIMEO and SO_RCVTIMEO.
+* Supporting `SO_SNDTIMEO` and `SO_RCVTIMEO`.
   [#555](https://github.com/haskell/network/pull/555)
-* Emulating socketPair on Windows.
+* Emulating `socketPair` on Windows.
   [#554](https://github.com/haskell/network/pull/554)
 
 ## Version 3.1.3.0
 
-* Supporting AF_UNIX on Windows
+* Supporting `AF_UNIX` on Windows
   [#553](https://github.com/haskell/network/issues/553)
 
 ## Version 3.1.2.9
@@ -300,20 +300,20 @@ Other changes:
 
 ## Version 3.1.2.8
 
-* Ignoring error from shutdown in gracefulClose
-* Fix bitsize of some msghdr and cmsghdr fields on Linux
+* Ignoring error from `shutdown` in `gracefulClose`
+* Fix bitsize of some `msghdr` and `cmsghdr` fields on Linux
   [#535](https://github.com/haskell/network/issues/535)
-* Add SO_ACCEPTCONN SocketOption
+* Add `SO_ACCEPTCONN` `SocketOption`
   [#524](https://github.com/haskell/network/issues/524)
 
 ## Version 3.1.2.7
 
-* No change from 3.1.2.6 but to take a right procedure to upload "network"
+* No change from 3.1.2.6 but to take a right procedure to upload `network`
   to Hackage for Windows.
 
 ## Version 3.1.2.6
 
-* Making IPv4PktInfo on Win the same as that on Posix
+* Making `IPv4PktInfo` on Win the same as that on Posix
   [#522](https://github.com/haskell/network/issues/522)
 * Add support for nix/ghcjs
   [#517](https://github.com/haskell/network/issues/517)
@@ -331,25 +331,25 @@ Other changes:
   [#508](https://github.com/haskell/network/pull/508)
 * Fixing building failure on SmartOS
   [#507](https://github.com/haskell/network/pull/507)
-* HsNet.h: remove unused fn hsnet_inet_ntoa definition
+* `HsNet.h`: remove unused fn `hsnet_inet_ntoa` definition
   [#504](https://github.com/haskell/network/pull/504)
 * Use a working define for OpenBSD detection
   [#503](https://github.com/haskell/network/pull/503)
 
 ## Version 3.1.2.2
 
-* Allow bytestring 0.11
+* Allow `bytestring` 0.11
   [#490](https://github.com/haskell/network/pull/490)
-* Export StructLinger
+* Export `StructLinger`
   [#491](https://github.com/haskell/network/pull/491)
 * Fix a couple of broken tests on OpenBSD
   [#498](https://github.com/haskell/network/pull/498)
 
 ## Version 3.1.2.1
 
-* Increasing base lower bound to 4.9.
+* Increasing `base` lower bound to 4.9.
   [#473](https://github.com/haskell/network/pull/473)
-* Suppressing errors from removeFile in UNIX bind.
+* Suppressing errors from `removeFile` in UNIX `bind`.
   [#478](https://github.com/haskell/network/pull/478)
 * Restoring UNIX stub functions on Windows.
   [#489](https://github.com/haskell/network/pull/489)
@@ -358,14 +358,14 @@ Other changes:
 
 * Added `-f devel` for test cases that are known to fail.
   [#471](https://github.com/haskell/network/pull/471)
-* Improved precedence-compliant Read/Show instances. Verified via QuickCheck.
+* Improved precedence-compliant `Read`/`Show` instances. Verified via QuickCheck.
   [#465](https://github.com/haskell/network/pull/465)
   [#466](https://github.com/haskell/network/pull/466)
 * Removed the racing graceful close implementation to avoid issues with `CLOSE_WAIT`.
   [#460](https://github.com/haskell/network/pull/438)
 * Gracefully handle binding of UNIX domain sockets.
   [#460](https://github.com/haskell/network/pull/460)
-* Replace Socket type and family with extensible `CInt` pattern and synonyms.
+* Replace `SocketType` and `Family` with extensible `CInt` pattern and synonyms.
   [#459](https://github.com/haskell/network/pull/459)
 * Fixed race conditions in tests.
   [#458](https://github.com/haskell/network/pull/458)
@@ -383,7 +383,7 @@ Other changes:
   [#451](https://github.com/haskell/network/pull/451)
     * Added `sendMsg` and `recvMsg` APIs
     * Redefined `SocketOption` as pattern synonym
-* Implement total Show functions for SockAddr
+* Implement total `Show` functions for `SockAddr`
   [#441](https://github.com/haskell/network/pull/441)
 * Improve portability changing `u_int32_t` to `uint32_t`.
   [#442](https://github.com/haskell/network/pull/442)
@@ -414,7 +414,7 @@ Other changes:
 
 ## Version 3.1.0.1
 
-* getAddrInfo: raise exception if no AddrInfo returned.
+* `getAddrInfo`: raise exception if no `AddrInfo` returned.
   [#410](https://github.com/haskell/network/pull/410)
 * Avoid catching SomeException.
   [#411](https://github.com/haskell/network/pull/411)
@@ -423,7 +423,7 @@ Other changes:
 
 * Making GC of socket safer.
   [#399](https://github.com/haskell/network/pull/399)
-* Deprecating fdSocket. Use withFdSocket instead to ensure
+* Deprecating `fdSocket`. Use `withFdSocket` instead to ensure
   that sockets are GCed in proper time.
   [#399](https://github.com/haskell/network/pull/399)
 
@@ -440,7 +440,7 @@ Other changes:
   [#375](https://github.com/haskell/network/pull/375)
 * Fixed longstanded bug in `getContents` on mac
   [#375](https://github.com/haskell/network/pull/375)
-* Fixing regression: set correct sockaddr length for abstract addresses
+* Fixing regression: set correct `sockaddr` length for abstract addresses
   for Linux.
   [#374](https://github.com/haskell/network/pull/374)
 
@@ -451,8 +451,8 @@ Other changes:
 
 ## Version 3.0.0.0
 
-* Breaking change: the Network and Network.BSD are removed.
-  Network.BSD is provided a new package: network-bsd.
+* Breaking change: the `Network` and `Network.BSD` are removed.
+  `Network.BSD` is provided a new package: `network-bsd`.
 * Breaking change: the signatures are changed:
 ```
 old fdSocket :: Socket -> CInt
@@ -461,12 +461,12 @@ new fdSocket :: Socket -> IO CInt
 old mkSocket :: CInt -> Family -> SocketType -> ProtocolNumber -> SocketStatus -> IO Socket
 new mkSocket :: CInt -> IO Socket
 ```
-* Breaking change: the deprecated APIs are removed: send, sendTo, recv, recvFrom, recvLen, htonl, ntohl, inet_addr, int_ntoa, bindSocket, sClose, SocketStatus, isConnected, isBound, isListening, isReadable, isWritable, sIsConnected, sIsBound, sIsListening, sIsReadable, sIsWritable, aNY_PORT, iNADDR_ANY, iN6ADDR_ANY, sOMAXCONN, sOL_SOCKET, sCM_RIGHTS, packSocketType, getPeerCred.
-* Breaking change: SockAddrCan is removed from SockAddr.
-* Socket addresses are extendable with Network.Socket.Address.
-* "socket" is now asynchronous-exception-safe.
+* Breaking change: the deprecated APIs are removed: `send`, `sendTo`, `recv`, `recvFrom`, `recvLen`, `htonl`, `ntohl`, `inet_addr`, `int_ntoa`, `bindSocket`, `sClose`, `SocketStatus`, `isConnected`, `isBound`, `isListening`, `isReadable`, `isWritable`, `sIsConnected`, `sIsBound`, `sIsListening`, `sIsReadable`, `sIsWritable`, `aNY_PORT`, `iNADDR_ANY`, `iN6ADDR_ANY`, `sOMAXCONN`, `sOL_SOCKET`, `sCM_RIGHTS`, `packSocketType`, `getPeerCred`.
+* Breaking change: `SockAddrCan` is removed from `SockAddr`.
+* Socket addresses are extendable with `Network.Socket.Address`.
+* `socket` is now asynchronous-exception-safe.
   [#336](https://github.com/haskell/network/pull/336)
-* "recvFrom" returns (0, addr) instead of throwing an error on EOF.
+* `recvFrom` returns `(0, addr)` instead of throwing an error on EOF.
   [#360](https://github.com/haskell/network/pull/360)
 * All APIs are available on any platforms.
 * Build system is simplified.
@@ -474,82 +474,82 @@ new mkSocket :: CInt -> IO Socket
 
 ## Version 2.8.0.1
 
-* Eensuring that accept returns a correct sockaddr for unix domain.
+* Eensuring that `accept` returns a correct `sockaddr` for unix domain.
   [#400](https://github.com/haskell/network/pull/400)
-* Avoid out of bounds writes in pokeSockAddr.
+* Avoid out of bounds writes in `pokeSockAddr`.
   [#400](https://github.com/haskell/network/pull/400)
 
 ## Version 2.8.0.0
 
-* Breaking change: PortNumber originally contained Word16 in network
-  byte order and used "deriving Ord". This results in strange behavior
-  on the Ord instance. Now PortNumber holds Word16 in host byte order.
+* Breaking change: `PortNumber` originally contained `Word16` in network
+  byte order and used `deriving Ord`. This results in strange behavior
+  on the `Ord` instance. Now `PortNumber` holds `Word16` in host byte order.
   [#347](https://github.com/haskell/network/pull/347)
-* Breaking change: stopping the export of the PortNum constructor in
-  PortNumber.
-* Use bytestring == 0.10.* only.
-* Use base >= 4.7 && < 5.
+* Breaking change: stopping the export of the `PortNum` constructor in
+  `PortNumber`.
+* Use `bytestring == 0.10.*` only.
+* Use `base >= 4.7 && < 5`.
 
 ## Version 2.7.0.2
 
-* Removing withMVar to avoid the deadlock between "accept" and "close"
+* Removing `withMVar` to avoid the deadlock between `accept` and `close`
    [#330](https://github.com/haskell/network/pull/330)
-* "close" does not throw exceptions. A new API: "close'" throws
+* `close` does not throw exceptions. A new API: `close'` throws
    exceptions when necessary.
    [#337](https://github.com/haskell/network/pull/337)
-* Fixing the hang of lazy sendAll.
+* Fixing the hang of lazy `sendAll`.
    [#340](https://github.com/haskell/network/pull/340)
-* Installing NetDef.h (#334)
+* Installing `NetDef.h` (#334)
    [#334](https://github.com/haskell/network/pull/334)
 
 ## Version 2.7.0.1
 
- * A new API: socketPortSafe.
+ * A new API: `socketPortSafe`.
    [#319](https://github.com/haskell/network/pull/319)
- * Fixing a drain bug of sendAll.
+ * Fixing a drain bug of `sendAll`.
    [#320](https://github.com/haskell/network/pull/320)
- * Porting the new CALLCONV convention from master.
+ * Porting the new `CALLCONV` convention from master.
    [#313](https://github.com/haskell/network/pull/313)
- * Withdrawing the deprecations of packFamily and unpackFamily.
+ * Withdrawing the deprecations of `packFamily` and `unpackFamily`.
    [#324](https://github.com/haskell/network/pull/324)
 
 ## Version 2.7.0.0
 
- * Obsoleting the Network module.
- * Obsoleting the Network.BSD module.
- * Obsoleting APIs: MkSocket, htonl, ntohl,
-              getPeerCred, getPeerEid,
-              send, sendTo, recv, recvFrom, recvLen,
-              inet_addr, inet_ntoa,
-              isConnected, isBound, isListening, isReadable, isWritable,
-              aNY_PORT, iNADDR_ANY, iN6ADDR_ANY, sOMAXCONN,
-              sOL_SOCKET, sCM_RIGHTS,
-              packFamily, unpackFamily, packSocketType
- * Breaking change: do not closeFd within sendFd.
+ * Obsoleting the `Network` module.
+ * Obsoleting the `Network.BSD` module.
+ * Obsoleting APIs: `MkSocket`, `htonl`, `ntohl`,
+              `getPeerCred`, `getPeerEid`,
+              `send`, `sendTo`, `recv`, `recvFrom`, `recvLen`,
+              `inet_addr`, `inet_ntoa`,
+              `isConnected`, `isBound`, `isListening`, `isReadable`, `isWritable`,
+              `aNY_PORT`, `iNADDR_ANY`, `iN6ADDR_ANY`, `sOMAXCONN`,
+              `sOL_SOCKET`, `sCM_RIGHTS`,
+              `packFamily`, `unpackFamily`, `packSocketType`
+ * Breaking change: do not `closeFd` within `sendFd`.
    [#271](https://github.com/haskell/network/pull/271)
- * Exporting ifNameToIndex and ifIndexToName from Network.Socket.
- * New APIs: setCloseOnExecIfNeeded, getCloseOnExec and getNonBlock
- * New APIs: isUnixDomainSocketAvailable and getPeerCredential
- * socketPair, sendFd and recvFd are exported even on Windows.
+ * Exporting `ifNameToIndex` and `ifIndexToName` from `Network.Socket`.
+ * New APIs: `setCloseOnExecIfNeeded`, `getCloseOnExec` and `getNonBlock`
+ * New APIs: `isUnixDomainSocketAvailable` and `getPeerCredential`
+ * `socketPair`, `sendFd` and `recvFd` are exported even on Windows.
 
 ## Version 2.6.3.5
 
- * Reverting "Do not closeFd within sendFd"
+ * Reverting "Do not `closeFd` within `sendFd`"
    [#271](https://github.com/haskell/network/pull/271)
 
 ## Version 2.6.3.4
 
- * Don't touch IPv6Only when running on OpenBSD
+ * Don't touch `IPv6Only` when running on OpenBSD
    [#227](https://github.com/haskell/network/pull/227)
- * Do not closeFd within sendFd
+ * Do not `closeFd` within `sendFd`
    [#271](https://github.com/haskell/network/pull/271)
  * Updating examples and docs.
 
 ## Version 2.6.3.3
 
- * Adds a function to show the defaultHints without reading their undefined fields
+ * Adds a function to show the `defaultHints` without reading their undefined fields
    [#291](https://github.com/haskell/network/pull/292)
- * Improve exception error messages for getAddrInfo and getNameInfo
+ * Improve exception error messages for `getAddrInfo` and `getNameInfo`
    [#289](https://github.com/haskell/network/pull/289)
 
 ## Version 2.6.3.2
@@ -563,7 +563,7 @@ new mkSocket :: CInt -> IO Socket
  * Allow non-blocking file descriptors via `setNonBlockIfNeeded`
    [#242](https://github.com/haskell/network/pull/242)
 
- * Update config.{guess,sub} to latest version
+ * Update `config.{guess,sub}` to latest version
    [#244](https://github.com/haskell/network/pull/244)
 
  * Rename `my_inet_ntoa` to avoid symbol conflicts
@@ -589,12 +589,12 @@ new mkSocket :: CInt -> IO Socket
    The maintainer for a long period, Johan Tibell (@tibbe) stepped down.
    Thank you, Johan, for your hard work for a long time.
 
- * New APIs: ntohl, htonl,hostAddressToTuple{,6} and tupleToHostAddress{,6}.
+ * New APIs: `ntohl`, `htonl`, `hostAddressToTuple{,6}` and `tupleToHostAddress{,6}`.
    [#210](https://github.com/haskell/network/pull/210)
 
- * Added a Read instance for PortNumber. [#145](https://github.com/haskell/network/pull/145)
+ * Added a `Read` instance for `PortNumber`. [#145](https://github.com/haskell/network/pull/145)
 
- * We only set the IPV6_V6ONLY flag to 0 for stream and datagram socket types,
+ * We only set the `IPV6_V6ONLY` flag to 0 for stream and datagram socket types,
    as opposed to all of them. This makes it possible to use ICMPv6.
    [#180](https://github.com/haskell/network/pull/180)
    [#181](https://github.com/haskell/network/pull/181)
