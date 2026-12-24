@@ -530,8 +530,8 @@ import Network.Socket.Wait (
 
 -- $bufferMsg
 --
--- These send and receive a message with control messages, and with
--- several buffers at a time.  For 'Data.ByteString.ByteString's, use
+-- 'sendBufMsg' and 'recvBufMsg' send and receive a message with control
+-- messages and several buffers.  For 'Data.ByteString.ByteString's, use
 -- 'Network.Socket.ByteString.sendMsg' and
 -- 'Network.Socket.ByteString.recvMsg' instead.
 
@@ -573,8 +573,9 @@ import Network.Socket.Wait (
 -- The 'Control.Concurrent.STM.STM' action is run more than once, so it
 -- has to be a test rather than something which takes what it reads.
 --
--- On Windows the readiness comes from an AFD poll which completes on the
--- I/O manager's port, so these behave like on POSIX.
+-- On Windows, the readiness comes from an AFD poll which completes on
+-- the I/O manager's port.  The functions here behave the same as on
+-- POSIX.
 -- "Network.Socket.ByteString" has @recvWith@ and @recvFromWith@ for
 -- 'Data.ByteString.ByteString'.
 

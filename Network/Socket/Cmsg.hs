@@ -70,8 +70,8 @@ pattern CmsgIdIPv4PktInfo = CmsgId C_CMSG_IPV4_PKTINFO_LVL C_CMSG_IPV4_PKTINFO_T
 pattern CmsgIdIPv6PktInfo :: CmsgId
 pattern CmsgIdIPv6PktInfo = CmsgId C_CMSG_IPV6_PKTINFO_LVL C_CMSG_IPV6_PKTINFO_TYP
 
--- | The identifier for file descriptors, @['Fd']@.  Not on Windows,
---   where it is the same as 'UnsupportedCmsgId'.
+-- | The identifier for file descriptors, @['Fd']@.  On Windows, it is
+--   the same as 'UnsupportedCmsgId'.
 pattern CmsgIdFds :: CmsgId
 pattern CmsgIdFds = CmsgId C_CMSG_FDS_LVL C_CMSG_FDS_TYP
 
@@ -265,7 +265,8 @@ instance Storable IPv6PktInfo where
 ----------------------------------------------------------------
 
 #if defined(mingw32_HOST_OS)
--- | Windows cannot pass descriptors: nothing is encoded or decoded.
+-- | Windows cannot pass descriptors.  Encoding gives an empty message,
+--   and decoding gives @[]@.
 instance ControlMessage [Fd] where
     controlMessageId = CmsgIdFds
     encodeCmsg _ = Cmsg CmsgIdFds mempty

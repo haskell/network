@@ -115,22 +115,13 @@ instance SocketAddress NullSockAddr where
 ------------------------------------------------------------------------
 -- Socket addresses
 
--- The scheme used for addressing sockets is somewhat quirky. The
--- calls in the BSD socket API that need to know the socket address
--- all operate in terms of struct sockaddr, a `virtual' type of
--- socket address.
+-- The BSD socket API takes struct sockaddr, a generic socket address.
+-- Each family has its own structure, such as struct sockaddr_in or
+-- struct sockaddr_un, which is cast to struct sockaddr.  The structures
+-- of different families can differ in size.
 
--- The Internet family of sockets are addressed as struct sockaddr_in,
--- so when calling functions that operate on struct sockaddr, we have
--- to type cast the Internet socket address into a struct sockaddr.
--- Instances of the structure for different families might *not* be
--- the same size. The same casting is required for other families of
--- sockets such as Xerox NS. Similarly for UNIX-domain sockets.
-
--- To represent these socket addresses in Haskell-land, we do what BSD
--- didn't do, and use a union/algebraic type for the different
--- families. Currently only UNIX-domain sockets and the Internet
--- families are supported.
+-- SockAddr is an algebraic type with one constructor per family.  Only
+-- the Internet families and UNIX-domain sockets are supported.
 
 -- | Flow information.
 type FlowInfo = Word32
@@ -139,8 +130,8 @@ type FlowInfo = Word32
 type ScopeID = Word32
 
 -- | Socket addresses.
---  The existence of a constructor does not necessarily imply that
---  that socket address type is supported on your system: see
+--
+-- Some of the constructors may be unsupported on some systems.  See
 -- 'isSupportedSockAddr'.
 data SockAddr
     = -- | An IPv4 address.
@@ -165,7 +156,7 @@ data SockAddr
       --   'bind' or 'connect'.
       --
       --   Each 'Char' becomes one byte, so a code point of 256 or more is
-      --   cut to its low 8 bits: encode a non-ASCII path (e.g. to UTF-8)
+      --   cut to its low 8 bits.  Encode a non-ASCII path (e.g. to UTF-8)
       --   first.  The path must be shorter than @sun_path@, which is 104
       --   bytes on macOS and the BSDs, and 108 on Linux and Windows.
       --
@@ -214,7 +205,7 @@ showHostAddress' ip =
 -- representation proposed by <http://tools.ietf.org/html/rfc5952 RFC 5952>.
 --
 -- /The implementation is completely compatible with the current implementation
--- of the `inet_ntop` function in glibc./
+-- of the @inet_ntop@ function in glibc./
 showHostAddress6 :: HostAddress6 -> ShowS
 showHostAddress6 ha6@(a1, a2, a3, a4)
     -- IPv4-Mapped IPv6 Address
@@ -374,8 +365,8 @@ peekSockAddr p = do
                         ++ "' not supported."
 
 -- | Read a 'SockAddr' that the kernel has returned with its length.
--- A Unix address with no room for a path, as Linux returns for an
--- unbound socket, is @SockAddrUnix \"\"@.
+-- For an unbound socket, Linux returns a Unix address with no room for
+-- a path.  Such an address is @SockAddrUnix \"\"@.
 peekSockAddrLen :: Ptr SockAddr -> Int -> IO SockAddr
 peekSockAddrLen p len
     | len < familyEnd = return (SockAddrUnix "")
@@ -420,8 +411,8 @@ abstractUnixAddress = False
 -- 'tupleToHostAddress'.
 type HostAddress = Word32
 
--- | Converts 'HostAddress' to representation-independent IPv4 quadruple.
--- For example for @127.0.0.1@ the function will return @(0x7f, 0, 0, 1)@
+-- | Converts 'HostAddress' to a representation-independent IPv4 quadruple.
+-- For example, for @127.0.0.1@ the function will return @(0x7f, 0, 0, 1)@
 -- regardless of host endianness.
 
 {- -- prop> tow == hostAddressToTuple (tupleToHostAddress tow) -}
@@ -436,19 +427,20 @@ hostAddressToTuple' ha =
     let byte i = fromIntegral (ha `shiftR` i) :: Word8
      in (byte 24, byte 16, byte 8, byte 0)
 
--- | Converts IPv4 quadruple to 'HostAddress'.
+-- | Converts an IPv4 quadruple to 'HostAddress'.
 tupleToHostAddress :: (Word8, Word8, Word8, Word8) -> HostAddress
 tupleToHostAddress (b3, b2, b1, b0) =
     let x `sl` i = fromIntegral x `shiftL` i :: Word32
      in ntohl $ (b3 `sl` 24) .|. (b2 `sl` 16) .|. (b1 `sl` 8) .|. (b0 `sl` 0)
 
--- | Independent of endianness. For example @::1@ is stored as @(0, 0, 0, 1)@.
+-- | 'HostAddress6' does not depend on endianness.  For example, @::1@ is
+-- stored as @(0, 0, 0, 1)@.
 --
 -- For direct manipulation prefer 'hostAddress6ToTuple' and
 -- 'tupleToHostAddress6'.
 type HostAddress6 = (Word32, Word32, Word32, Word32)
 
--- | Converts 'HostAddress6' to representation-independent IPv6 octuple.
+-- | Converts 'HostAddress6' to a representation-independent IPv6 octuple.
 
 {- -- prop> (w1,w2,w3,w4,w5,w6,w7,w8) == hostAddress6ToTuple (tupleToHostAddress6 (w1,w2,w3,w4,w5,w6,w7,w8)) -}
 hostAddress6ToTuple
@@ -468,7 +460,7 @@ hostAddress6ToTuple (w3, w2, w1, w0) =
         low w = fromIntegral w
      in (high w3, low w3, high w2, low w2, high w1, low w1, high w0, low w0)
 
--- | Converts IPv6 octuple to 'HostAddress6'.
+-- | Converts an IPv6 octuple to 'HostAddress6'.
 tupleToHostAddress6
     :: ( Word16
        , Word16
@@ -513,7 +505,8 @@ poke32 p i0 a = do
     pokeByte 2 (a `sr` 8)
     pokeByte 3 (a `sr` 0)
 
--- | Private newtype proxy for the Storable instance. To avoid orphan instances.
+-- | Private newtype proxy for the Storable instance, which avoids an
+-- orphan instance.
 newtype In6Addr = In6Addr HostAddress6
 
 instance Storable In6Addr where

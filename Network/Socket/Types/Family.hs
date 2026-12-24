@@ -11,25 +11,9 @@ import Network.Socket.Imports
 import Network.Socket.ReadShow
 
 -----------------------------------------------------------------------------
-
------------------------------------------------------------------------------
 -- Socket types
 
--- There are a few possible ways to do this.  The first is to convert the
--- structs used in the C library into an equivalent Haskell type. Another
--- possible implementation is to keep all the internals in the C
--- code and use an Int# and a status flag. The second method is used
--- here since a lot of the C structures are not required to be
--- manipulated.
-
--- Originally the status was non-mutable so we had to return a new
--- socket each time we changed the status.  This version now uses
--- mutable variables to avoid the need to do this.  The result is a
--- cleaner interface and better security since the application
--- programmer now can't circumvent the status information to perform
--- invalid operations on sockets.
-
--- | Socket Types.
+-- | Socket types.
 --
 -- Some of the defined patterns may be unsupported on some systems:
 -- see 'isSupportedSocketType'.
@@ -139,7 +123,7 @@ pattern GeneralFamily n = Family n
 pattern UnsupportedFamily :: Family
 pattern UnsupportedFamily = Family (-1)
 
--- | unspecified
+-- | Unspecified
 pattern AF_UNSPEC :: Family
 pattern AF_UNSPEC = Family C_AF_UNSPEC
 
@@ -155,35 +139,35 @@ pattern AF_INET = Family C_AF_INET
 pattern AF_INET6 :: Family
 pattern AF_INET6 = Family C_AF_INET6
 
--- | Arpanet imp addresses
+-- | ARPANET IMP addresses
 pattern AF_IMPLINK :: Family
 pattern AF_IMPLINK = Family C_AF_IMPLINK
 
--- | pup protocols: e.g. BSP
+-- | PUP protocols, e.g. BSP
 pattern AF_PUP :: Family
 pattern AF_PUP = Family C_AF_PUP
 
--- | mit CHAOS protocols
+-- | MIT CHAOS protocols
 pattern AF_CHAOS :: Family
 pattern AF_CHAOS = Family C_AF_CHAOS
 
--- | XEROX NS protocols
+-- | Xerox NS protocols
 pattern AF_NS :: Family
 pattern AF_NS = Family C_AF_NS
 
--- | nbs protocols
+-- | NBS protocols
 pattern AF_NBS :: Family
 pattern AF_NBS = Family C_AF_NBS
 
--- | european computer manufacturers
+-- | European Computer Manufacturers Association (ECMA)
 pattern AF_ECMA :: Family
 pattern AF_ECMA = Family C_AF_ECMA
 
--- | datakit protocols
+-- | Datakit protocols
 pattern AF_DATAKIT :: Family
 pattern AF_DATAKIT = Family C_AF_DATAKIT
 
--- | CCITT protocols, X.25 etc
+-- | CCITT protocols, e.g. X.25
 pattern AF_CCITT :: Family
 pattern AF_CCITT = Family C_AF_CCITT
 
@@ -207,15 +191,15 @@ pattern AF_LAT = Family C_AF_LAT
 pattern AF_HYLINK :: Family
 pattern AF_HYLINK = Family C_AF_HYLINK
 
--- | Apple Talk
+-- | AppleTalk
 pattern AF_APPLETALK :: Family
 pattern AF_APPLETALK = Family C_AF_APPLETALK
 
--- | Internal Routing Protocol (aka AF_NETLINK)
+-- | Internal Routing Protocol (a.k.a. AF_NETLINK)
 pattern AF_ROUTE :: Family
 pattern AF_ROUTE = Family C_AF_ROUTE
 
--- | NetBios-style addresses
+-- | NetBIOS-style addresses
 pattern AF_NETBIOS :: Family
 pattern AF_NETBIOS = Family C_AF_NETBIOS
 
@@ -231,7 +215,7 @@ pattern AF_802 = Family C_AF_802
 pattern AF_ISO :: Family
 pattern AF_ISO = Family C_AF_ISO
 
--- | umbrella of all families used by OSI
+-- | Umbrella of all families used by OSI
 pattern AF_OSI :: Family
 pattern AF_OSI = Family C_AF_OSI
 
@@ -243,7 +227,7 @@ pattern AF_NETMAN = Family C_AF_NETMAN
 pattern AF_X25 :: Family
 pattern AF_X25 = Family C_AF_X25
 
--- | AX25
+-- | AX.25
 pattern AF_AX25 :: Family
 pattern AF_AX25 = Family C_AF_AX25
 
@@ -275,7 +259,7 @@ pattern AF_WAN = Family C_AF_WAN
 pattern AF_SDL :: Family
 pattern AF_SDL = Family C_AF_SDL
 
--- | Netware
+-- | NetWare
 pattern AF_NETWARE :: Family
 pattern AF_NETWARE = Family C_AF_NETWARE
 
@@ -287,7 +271,7 @@ pattern AF_NDD = Family C_AF_NDD
 pattern AF_INTF :: Family
 pattern AF_INTF = Family C_AF_INTF
 
--- | connection-oriented IP, aka ST II
+-- | Connection-oriented IP, a.k.a. ST II
 pattern AF_COIP :: Family
 pattern AF_COIP = Family C_AF_COIP
 
@@ -295,11 +279,11 @@ pattern AF_COIP = Family C_AF_COIP
 pattern AF_CNT :: Family
 pattern AF_CNT = Family C_AF_CNT
 
--- | Help Identify RTIP packets
+-- | Help identify RTIP packets
 pattern Pseudo_AF_RTIP :: Family
 pattern Pseudo_AF_RTIP = Family C_Pseudo_AF_RTIP
 
--- | Help Identify PIP packets
+-- | Help identify PIP packets
 pattern Pseudo_AF_PIP :: Family
 pattern Pseudo_AF_PIP = Family C_Pseudo_AF_PIP
 
@@ -315,7 +299,7 @@ pattern AF_ISDN = Family C_AF_ISDN
 pattern Pseudo_AF_KEY :: Family
 pattern Pseudo_AF_KEY = Family C_Pseudo_AF_KEY
 
--- | native ATM access
+-- | Native ATM access
 pattern AF_NATM :: Family
 pattern AF_NATM = Family C_AF_NATM
 
@@ -323,7 +307,7 @@ pattern AF_NATM = Family C_AF_NATM
 pattern AF_ARP :: Family
 pattern AF_ARP = Family C_AF_ARP
 
--- | Used by BPF to not rewrite hdrs in iface output
+-- | Used by BPF to not rewrite headers in interface output
 pattern Pseudo_AF_HDRCMPLT :: Family
 pattern Pseudo_AF_HDRCMPLT = Family C_Pseudo_AF_HDRCMPLT
 
@@ -339,15 +323,15 @@ pattern AF_LINK = Family C_AF_LINK
 pattern AF_RAW :: Family
 pattern AF_RAW = Family C_AF_RAW
 
--- | raw interface
+-- | Raw interface
 pattern AF_RIF :: Family
 pattern AF_RIF = Family C_AF_RIF
 
--- | Amateur radio NetROM
+-- | Amateur radio NET/ROM
 pattern AF_NETROM :: Family
 pattern AF_NETROM = Family C_AF_NETROM
 
--- | multiprotocol bridge
+-- | Multiprotocol bridge
 pattern AF_BRIDGE :: Family
 pattern AF_BRIDGE = Family C_AF_BRIDGE
 
@@ -359,7 +343,7 @@ pattern AF_ATMPVC = Family C_AF_ATMPVC
 pattern AF_ROSE :: Family
 pattern AF_ROSE = Family C_AF_ROSE
 
--- | Netbeui 802.2LLC
+-- | NetBEUI 802.2 LLC
 pattern AF_NETBEUI :: Family
 pattern AF_NETBEUI = Family C_AF_NETBEUI
 
@@ -383,7 +367,7 @@ pattern AF_ECONET = Family C_AF_ECONET
 pattern AF_ATMSVC :: Family
 pattern AF_ATMSVC = Family C_AF_ATMSVC
 
--- | IRDA sockets
+-- | IrDA sockets
 pattern AF_IRDA :: Family
 pattern AF_IRDA = Family C_AF_IRDA
 
@@ -395,7 +379,7 @@ pattern AF_PPPOX = Family C_AF_PPPOX
 pattern AF_WANPIPE :: Family
 pattern AF_WANPIPE = Family C_AF_WANPIPE
 
--- | bluetooth sockets
+-- | Bluetooth sockets
 pattern AF_BLUETOOTH :: Family
 pattern AF_BLUETOOTH = Family C_AF_BLUETOOTH
 
@@ -404,7 +388,7 @@ pattern AF_CAN :: Family
 pattern AF_CAN = Family C_AF_CAN
 
 ------------------------------------------------------------------------
--- Read and Show instance for pattern-based integral newtypes
+-- Read and Show instances for pattern-based integral newtypes
 
 socktypeBijection :: Bijection SocketType String
 socktypeBijection =

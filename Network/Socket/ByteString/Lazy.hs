@@ -53,9 +53,10 @@ import Network.Socket.Imports
 import Network.Socket.Types
 import Network.Socket.Wait (withWritable)
 
--- | Send data to the socket, as much as one system call takes, and
---   return the number of bytes sent: use 'sendAll' to send them all.  It
---   sends up to 1024 chunks, stopping after the one which reaches 4 MiB.
+-- | Send data to the socket with one system call.  Return the number of
+--   bytes sent, which can be less than the length of the data.  To send
+--   all of it, use 'sendAll'.  One call sends up to 1024 chunks and stops
+--   after the chunk which reaches 4 MiB.
 send
     :: Socket
     -- ^ Connected socket
@@ -67,7 +68,7 @@ send s lbs = case chunks 0 maxNumChunks (L.toChunks lbs) of
     [] -> return 0
     cs -> fromIntegral <$> sendManyOnce s cs
   where
-    -- Up to n chunks, stopping after the one which reaches maxNumBytes.
+    -- Take up to n chunks.  Stop after the chunk which reaches maxNumBytes.
     chunks k n (c : cs)
         | n > 0 && k < maxNumBytes = c : chunks (k + S.length c) (n - 1) cs
     chunks _ _ _ = []

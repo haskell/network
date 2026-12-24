@@ -241,12 +241,10 @@ foreign import ccall unsafe "connect"
 foreign import ccall unsafe "listen"
     c_listen :: CSocket -> CInt -> IO CInt
 
--- | Socket is closed and a duplicated file descriptor is returned.
---   The duplicated descriptor is no longer subject to the possibility
---   of unexpectedly being closed if the socket is finalized. It is
---   now the caller's responsibility to ultimately close the
---   duplicated file descriptor.  If the duplication fails, an error is
---   thrown and the socket is left open.
+-- | Duplicate the descriptor of the socket, close the socket, and return
+--   the duplicate.  The finalizer of the socket does not close the
+--   duplicate.  The caller must close it.  If the duplication fails, an
+--   error is thrown and the socket stays open.
 socketToFd :: Socket -> IO CSocket
 socketToFd s = do
     fd <- unsafeFdSocket s
