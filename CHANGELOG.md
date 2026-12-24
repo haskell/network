@@ -2,6 +2,10 @@
 
 ## Version 4.0.0.0
 
+The `configure` script is gone, and the build type is `Simple`.
+Building network no longer needs autoconf, also from a Git checkout.
+Neither `HsNetworkConfig.h` nor `network.buildinfo` is generated.
+
 On Windows, network now supports only WinIO version 2 (GHC 9.12.5 or
 later in 9.12, or 9.14.2 or later).  Link executables with
 `-with-rtsopts=--io-manager=native`.  With No IO Manager (before WinIO,
