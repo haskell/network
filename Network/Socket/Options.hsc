@@ -37,6 +37,9 @@ import qualified Text.Read as P
 
 import Foreign.Marshal.Alloc (alloca)
 import Foreign.Marshal.Utils (with)
+#if !defined(mingw32_HOST_OS)
+import Foreign.Marshal.Utils (fillBytes)
+#endif
 
 import Network.Socket.Imports
 import Network.Socket.Internal
@@ -578,18 +581,25 @@ data StructLinger = StructLinger {
   }
   deriving (Eq, Ord, Show)
 
+-- | The type of the fields of @struct linger@: @u_short@ on Windows.
+#if defined(mingw32_HOST_OS)
+type LingerField = CUShort
+#else
+type LingerField = CInt
+#endif
+
 instance Storable StructLinger where
     sizeOf    ~_ = (#const sizeof(struct linger))
-    alignment ~_ = alignment (0 :: CInt)
+    alignment ~_ = (#const offsetof(struct {char x__; struct linger (y__); }, y__))
 
     peek p = do
-        onoff  <- (#peek struct linger, l_onoff) p
-        linger <- (#peek struct linger, l_linger) p
-        return $ StructLinger onoff linger
+        onoff  :: LingerField <- (#peek struct linger, l_onoff) p
+        linger :: LingerField <- (#peek struct linger, l_linger) p
+        return $ StructLinger (fromIntegral onoff) (fromIntegral linger)
 
     poke p (StructLinger onoff linger) = do
-        (#poke struct linger, l_onoff)  p onoff
-        (#poke struct linger, l_linger) p linger
+        (#poke struct linger, l_onoff)  p (fromIntegral onoff :: LingerField)
+        (#poke struct linger, l_linger) p (fromIntegral linger :: LingerField)
 #endif
 
 -- | A type that can hold any 'Storable' socket option value (e.g.
@@ -609,23 +619,24 @@ newtype SocketTimeout = SocketTimeout Word32 deriving (Eq, Ord, Show)
 #if defined(mingw32_HOST_OS)
 instance Storable SocketTimeout where
     sizeOf ~(SocketTimeout to) = sizeOf to -- DWORD as milliseconds
-    alignment ~_ = 0
+    alignment ~_ = alignment (0 :: Word32)
     peek ptr    = do
-        to <- peek (castPtr ptr)
+        to :: Word32 <- peek (castPtr ptr)
         return $ SocketTimeout (to * 1000)
-    poke ptr (SocketTimeout to) = poke (castPtr ptr) (to `div` 1000)
+    poke ptr (SocketTimeout to) = poke (castPtr ptr :: Ptr Word32) (to `div` 1000)
 #else
 instance Storable SocketTimeout where
     sizeOf    ~_ = (#size struct timeval)
     alignment ~_ = (#const offsetof(struct {char x__; struct timeval (y__); }, y__))
     peek ptr    = do
-            sec  <- (#peek struct timeval, tv_sec)  ptr
-            usec <- (#peek struct timeval, tv_usec) ptr
-            return $ SocketTimeout (sec * 1000000 + usec)
+            sec  :: #{type time_t}      <- (#peek struct timeval, tv_sec)  ptr
+            usec :: #{type suseconds_t} <- (#peek struct timeval, tv_usec) ptr
+            return $ SocketTimeout (fromIntegral sec * 1000000 + fromIntegral usec)
     poke ptr (SocketTimeout to) = do
+            fillBytes ptr 0 (#size struct timeval)
             let (sec, usec) = to `divMod` 1000000
-            (#poke struct timeval, tv_sec)  ptr sec
-            (#poke struct timeval, tv_usec) ptr usec
+            (#poke struct timeval, tv_sec)  ptr (fromIntegral sec :: #{type time_t})
+            (#poke struct timeval, tv_usec) ptr (fromIntegral usec :: #{type suseconds_t})
 #endif
 
 ----------------------------------------------------------------
