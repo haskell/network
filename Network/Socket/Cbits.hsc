@@ -1081,8 +1081,15 @@ userTimeoutInSeconds = True
 userTimeoutInSeconds = False
 #endif
 
-size_linger, off_linger_onoff, off_linger_linger :: Int
-size_linger       = #const sizeof(struct linger)
+#if defined(mingw32_HOST_OS)
+type CLingerField = CUShort
+#else
+type CLingerField = CInt
+#endif
+
+size_linger, align_linger, off_linger_onoff, off_linger_linger :: Int
+size_linger       = #size struct linger
+align_linger      = #alignment struct linger
 off_linger_onoff  = #offset struct linger, l_onoff
 off_linger_linger = #offset struct linger, l_linger
 

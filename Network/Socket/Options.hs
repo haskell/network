@@ -448,16 +448,16 @@ data StructLinger = StructLinger
 
 instance Storable StructLinger where
     sizeOf ~_ = size_linger
-    alignment ~_ = alignment (0 :: CInt)
+    alignment ~_ = align_linger
 
     peek p = do
-        onoff <- peekByteOff p off_linger_onoff
-        linger <- peekByteOff p off_linger_linger
-        return $ StructLinger onoff linger
+        onoff :: CLingerField <- peekByteOff p off_linger_onoff
+        linger :: CLingerField <- peekByteOff p off_linger_linger
+        return $ StructLinger (fromIntegral onoff) (fromIntegral linger)
 
     poke p (StructLinger onoff linger) = do
-        pokeByteOff p off_linger_onoff onoff
-        pokeByteOff p off_linger_linger linger
+        pokeByteOff p off_linger_onoff (fromIntegral onoff :: CLingerField)
+        pokeByteOff p off_linger_linger (fromIntegral linger :: CLingerField)
 
 -- | A type that can hold any 'Storable' socket option value (e.g.
 -- 'StructLinger' and 'CInt')
