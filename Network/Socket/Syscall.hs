@@ -14,6 +14,7 @@ import Control.Exception (bracket)
 import Foreign.Marshal.Alloc (alloca)
 import GHC.Conc (asyncDoProc)
 import Network.Socket.Cbits
+import System.Win32.Types (failIfFalse_)
 #else
 import Foreign.C.Error (getErrno, eAGAIN, eINTR, eINPROGRESS, eWOULDBLOCK)
 import GHC.Conc (threadWaitWrite)
@@ -248,11 +249,17 @@ listen s backlog = withFdSocket s $ \fd -> do
 accept :: SocketAddress sa => Socket -> IO (Socket, sa)
 accept listing_sock = withNewSocketAddress $ \new_sa sz ->
     withFdSocket listing_sock $ \listing_fd -> do
- new_sock <- E.bracketOnError (callAccept listing_fd new_sa sz) c_close mkSocket
+ new_sock <- E.bracketOnError (callAccept listing_fd new_sa sz) c_close $ \fd ->
+     setupAccepted fd >> mkSocket fd
  new_addr <- peekSocketAddress new_sa
  return (new_sock, new_addr)
   where
 #if defined(mingw32_HOST_OS)
+     -- Clears HANDLE_FLAG_INHERIT, which is what SOCK_CLOEXEC does on
+     -- POSIX: child processes do not inherit the socket.
+     setupAccepted fd =
+       failIfFalse_ "Network.Socket.accept: SetHandleInformation" $
+         c_SetHandleInformation (wordPtrToPtr $ fromIntegral fd) handleFlagInherit 0
      callAccept fd sa sz
        | threaded  = with (fromIntegral sz) $ \ ptr_len ->
                        throwSocketErrorIfMinus1Retry "Network.Socket.accept" $
@@ -265,6 +272,7 @@ accept listing_sock = withNewSocketAddress $ \new_sa sz ->
                      throwSocketErrorCode "Network.Socket.accept" (fromIntegral rc)
                  return new_fd
 #else
+     setupAccepted _ = return ()
      callAccept fd sa sz = with (fromIntegral sz) $ \ ptr_len -> do
 # ifdef HAVE_ADVANCED_SOCKET_FLAGS
        throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
@@ -336,6 +344,8 @@ foreign import ccall unsafe "HsNet.h acceptNewSock"
   c_acceptNewSock :: Ptr () -> IO CInt
 foreign import ccall unsafe "HsNet.h newAcceptParams"
   c_newAcceptParams :: CInt -> CInt -> Ptr a -> IO (Ptr ())
+foreign import ccall unsafe "windows.h SetHandleInformation"
+  c_SetHandleInformation :: Ptr () -> Word32 -> Word32 -> IO Bool
 foreign import ccall unsafe "HsNet.h &acceptDoProc"
   c_acceptDoProc :: FunPtr (Ptr () -> IO Int)
 foreign import ccall unsafe "free"

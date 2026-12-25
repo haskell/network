@@ -89,6 +89,8 @@ winsockErrorType rc = case rc of
     #{const WSAETOOMANYREFS} -> ResourceExhausted
     #{const WSAEUSERS} -> ResourceExhausted
     _ -> OtherError
+handleFlagInherit :: Word32
+handleFlagInherit = #const HANDLE_FLAG_INHERIT
 #else
 fGetFd :: CInt
 fGetFd = #const F_GETFD
