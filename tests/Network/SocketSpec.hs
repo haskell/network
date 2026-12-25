@@ -18,11 +18,12 @@ import Data.Maybe (fromJust)
 import Foreign.C.Error (Errno (..), eOK)
 import Foreign.C.Types (CInt)
 import Foreign.Marshal.Alloc (allocaBytes)
-import Foreign.Ptr (castPtr)
+import Foreign.Marshal.Utils (fillBytes)
+import Foreign.Ptr (castPtr, plusPtr)
 #if defined(mingw32_HOST_OS)
 import Foreign.Ptr (nullPtr)
-import Foreign.Storable (sizeOf)
 #endif
+import Foreign.Storable (alignment, peek, poke, sizeOf)
 import GHC.Clock (getMonotonicTime)
 import GHC.IO.Exception (IOErrorType (NoSuchThing, ResourceVanished))
 import Network.Socket
@@ -311,6 +312,28 @@ spec = do
             when (isSupportedSocketOption DontFragment) $
                 setSocketOption sock DontFragment 1
             close sock
+
+    describe "StructLinger" $ do
+        it "round-trips without overflowing sizeOf" $ do
+            let sz = sizeOf (StructLinger 0 0)
+            alignment (StructLinger 0 0) `shouldSatisfy` (> 0)
+            forM_ [StructLinger 0 5, StructLinger 1 5] $ \val ->
+                allocaBytes (sz + 4) $ \buf -> do
+                    let p = castPtr buf
+                    fillBytes buf 0xff (sz + 4)
+                    poke p val
+                    peek p `shouldReturn` val
+                    tailBytes <- BS.packCStringLen (p `plusPtr` sz, 4)
+                    tailBytes `shouldBe` BS.replicate 4 0xff
+
+        it "can be set and retrieved via Linger" $ do
+            when (isSupportedSocketOption Linger) $ do
+                sock <- socket AF_INET Stream defaultProtocol
+                setSocketOption sock Linger 5
+                getSocketOption sock Linger `shouldReturn` 5
+                setSockOpt sock Linger (StructLinger 0 0)
+                getSocketOption sock Linger `shouldReturn` 0
+                close sock
 
     describe "getAddrInfo" $ do
         it "works for IPv4 address" $ do
