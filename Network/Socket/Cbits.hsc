@@ -1097,6 +1097,9 @@ off_linger_linger = #offset struct linger, l_linger
 iovMax :: Int
 iovMax = #const IOV_MAX
 
+type CTimeValSec = #type time_t
+type CTimeValUSec = #type suseconds_t
+
 size_timeval, align_timeval, off_timeval_sec, off_timeval_usec :: Int
 size_timeval     = #size struct timeval
 align_timeval    = #const offsetof(struct {char x__; struct timeval (y__); }, y__)

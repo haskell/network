@@ -296,6 +296,32 @@ spec = do
                     `shouldReturn` (if raw == 2 then 2000 else 1500)
                 close sock
 
+    describe "SocketTimeout" $ do
+        it "has positive alignment and initializes all bytes in poke" $ do
+            let val = SocketTimeout 1500000
+                sz = sizeOf val
+            alignment val `shouldSatisfy` (> 0)
+            allocaBytes (sz + 4) $ \buf -> do
+                fillBytes buf 0xff (sz + 4)
+                poke (castPtr buf) val
+                peek (castPtr buf) `shouldReturn` val
+                guardBytes <- BS.packCStringLen (castPtr buf `plusPtr` sz, 4)
+                guardBytes `shouldBe` BS.replicate 4 0xff
+                dirty <- BS.packCStringLen (castPtr buf, sz)
+                allocaBytes sz $ \cleanBuf -> do
+                    fillBytes cleanBuf 0x00 sz
+                    poke (castPtr cleanBuf) val
+                    clean <- BS.packCStringLen (castPtr cleanBuf, sz)
+                    dirty `shouldBe` clean
+
+        it "can be set via RecvTimeOut" $ do
+            when (isSupportedSocketOption RecvTimeOut) $ do
+                sock <- socket AF_INET Stream defaultProtocol
+                setSocketOption sock RecvTimeOut 1500000
+                to <- getSocketOption sock RecvTimeOut
+                to `shouldSatisfy` (>= 1500000)
+                close sock
+
     describe "AcceptConn" $ do
         it "tells whether the socket is listening" $ do
             when (isSupportedSocketOption AcceptConn) $ do
