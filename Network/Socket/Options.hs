@@ -67,6 +67,9 @@ import qualified Text.Read as P
 
 import Foreign.Marshal.Alloc (alloca)
 import Foreign.Marshal.Utils (with)
+#if !defined(mingw32_HOST_OS)
+import Foreign.Marshal.Utils (fillBytes)
+#endif
 
 import Network.Socket.Cbits
 import Network.Socket.Imports
@@ -476,23 +479,25 @@ newtype SocketTimeout = SocketTimeout Word32 deriving (Eq, Ord, Show)
 #if defined(mingw32_HOST_OS)
 instance Storable SocketTimeout where
     sizeOf ~(SocketTimeout to) = sizeOf to -- DWORD as milliseconds
-    alignment ~_ = 0
-    peek ptr    = do
-        to <- peek (castPtr ptr)
+    alignment ~_ = alignment (0 :: Word32)
+    peek ptr = do
+        to :: Word32 <- peek (castPtr ptr)
         return $ SocketTimeout (to * 1000)
-    poke ptr (SocketTimeout to) = poke (castPtr ptr) (to `div` 1000)
+    poke ptr (SocketTimeout to) =
+        poke (castPtr ptr :: Ptr Word32) (to `div` 1000)
 #else
 instance Storable SocketTimeout where
-    sizeOf    ~_ = size_timeval
+    sizeOf ~_ = size_timeval
     alignment ~_ = align_timeval
-    peek ptr    = do
-            sec  <- peekByteOff ptr off_timeval_sec
-            usec <- peekByteOff ptr off_timeval_usec
-            return $ SocketTimeout (sec * 1000000 + usec)
+    peek ptr = do
+        sec :: CTimeValSec <- peekByteOff ptr off_timeval_sec
+        usec :: CTimeValUSec <- peekByteOff ptr off_timeval_usec
+        return $ SocketTimeout (fromIntegral sec * 1000000 + fromIntegral usec)
     poke ptr (SocketTimeout to) = do
-            let (sec, usec) = to `divMod` 1000000
-            pokeByteOff ptr off_timeval_sec  sec
-            pokeByteOff ptr off_timeval_usec usec
+        fillBytes ptr 0 size_timeval
+        let (sec, usec) = to `divMod` 1000000
+        pokeByteOff ptr off_timeval_sec (fromIntegral sec :: CTimeValSec)
+        pokeByteOff ptr off_timeval_usec (fromIntegral usec :: CTimeValUSec)
 #endif
 
 ----------------------------------------------------------------
