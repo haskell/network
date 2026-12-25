@@ -28,7 +28,7 @@ import Foreign.C.Error (getErrno, eAGAIN, eWOULDBLOCK)
 import Foreign.Marshal.Alloc (alloca, allocaBytes)
 import Foreign.Marshal.Utils (with)
 import GHC.IO.Exception (IOErrorType(InvalidArgument))
-import System.IO.Error (mkIOError, ioeSetErrorString, catchIOError)
+import System.IO.Error (mkIOError, ioeSetErrorString)
 
 #if defined(mingw32_HOST_OS)
 import GHC.IO.FD (FD(..), readRawBufferPtr, writeRawBufferPtr)
@@ -36,6 +36,10 @@ import Network.Socket.Win32.CmsgHdr
 import Network.Socket.Win32.MsgHdr
 import Network.Socket.Win32.WSABuf
 #else
+import System.Posix.Types (Fd (..))
+import Network.Socket.Cbits (msgCmsgCloexec)
+import Network.Socket.Fcntl (setCloseOnExecIfNeeded)
+import Network.Socket.Posix.Cmsg
 import Network.Socket.Posix.CmsgHdr
 import Network.Socket.Posix.MsgHdr
 import Network.Socket.Posix.IOVec
@@ -155,8 +159,8 @@ recvBufFromOv _ov s ptr nbytes
                 else
 #endif
                      c_recvfrom fd ptr cnbytes flags ptr_sa ptr_len
-            sockaddr <- peekSocketAddress ptr_sa
-                `catchIOError` \_ -> getPeerName s
+            sa_len <- peek ptr_len
+            sockaddr <- peekReceivedAddress s ptr_sa (fromIntegral sa_len)
             return (fromIntegral len, sockaddr)
 
 -- | Receive data from the socket.  The socket must be in a connected
@@ -308,6 +312,9 @@ sendBufMsgOv _ov s sa bufsizs cmsgs flags = do
 --   buffers are filled in order, with subsequent buffers used only
 --   after all the preceding buffers are full. If the message is short
 --   enough some of the supplied buffers may remain unused.
+--   Descriptors received in control messages are close-on-exec, as the
+--   sockets network creates are (atomically where @MSG_CMSG_CLOEXEC@ exists,
+--   right after the receive elsewhere, such as on macOS).
 recvBufMsg :: SocketAddress sa
            => Socket            -- ^ Socket
            -> [(Ptr Word8,Int)] -- ^ A list of (buffer, buffer-length) pairs.
@@ -348,7 +355,12 @@ recvBufMsgOv _ov s bufsizs clen flags = do
               , msgFlags   = fromIntegral $ fromMsgFlag flags
 #endif
               }
+#if !defined(mingw32_HOST_OS)
+            -- Received descriptors are close-on-exec, as network's own are.
+            _cflags = fromMsgFlag flags .|. msgCmsgCloexec
+#else
             _cflags = fromMsgFlag flags
+#endif
         withFdSocket s $ \fd -> do
           with msgHdr $ \msgHdrPtr -> do
             len <- (fmap fromIntegral) <$>
@@ -363,11 +375,28 @@ recvBufMsgOv _ov s bufsizs clen flags = do
                               else c_recvmsg fd msgHdrPtr len_ptr nullPtr nullPtr
                     peek len_ptr
 #endif
-            sockaddr <- peekSocketAddress addrPtr `catchIOError` \_ -> getPeerName s
             hdr <- peek msgHdrPtr
+            sockaddr <- peekReceivedAddress s addrPtr (fromIntegral $ msgNameLen hdr)
             cmsgs <- parseCmsgs msgHdrPtr
+#if !defined(mingw32_HOST_OS)
+            -- Without MSG_CMSG_CLOEXEC, marked here: later than the kernel
+            -- would, but before the caller could.
+            when (msgCmsgCloexec == 0) $
+                forM_ (receivedFds cmsgs) setCloseOnExecIfNeeded
+            -- Linux echoes MSG_CMSG_CLOEXEC, which the caller did not ask for.
+            let flags' = MsgFlag $ fromIntegral (msgFlags hdr) .&. complement msgCmsgCloexec
+#else
             let flags' = MsgFlag $ fromIntegral $ msgFlags hdr
+#endif
             return (sockaddr, len, cmsgs, flags')
+
+#if !defined(mingw32_HOST_OS)
+-- | The descriptors in SCM_RIGHTS control messages.
+receivedFds :: [Cmsg] -> [CInt]
+receivedFds cmsgs =
+    [ fd | c <- cmsgs, cmsgId c == CmsgIdFds
+         , Just fds <- [decodeCmsg c :: Maybe [Fd]], Fd fd <- fds ]
+#endif
 
 #if !defined(mingw32_HOST_OS)
 foreign import ccall unsafe "send"

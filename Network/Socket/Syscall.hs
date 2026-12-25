@@ -14,6 +14,7 @@ import Control.Exception (bracket)
 import Foreign.Marshal.Alloc (alloca)
 import GHC.Conc (asyncDoProc)
 import Network.Socket.Cbits
+import System.Win32.Types (failIfFalse_)
 #else
 import Foreign.C.Error (getErrno, eAGAIN, eINTR, eINPROGRESS, eWOULDBLOCK)
 import GHC.Conc (threadWaitWrite)
@@ -248,34 +249,48 @@ listen s backlog = withFdSocket s $ \fd -> do
 accept :: SocketAddress sa => Socket -> IO (Socket, sa)
 accept listing_sock = withNewSocketAddress $ \new_sa sz ->
     withFdSocket listing_sock $ \listing_fd -> do
- new_sock <- E.bracketOnError (callAccept listing_fd new_sa sz) c_close mkSocket
- new_addr <- peekSocketAddress new_sa
+ (new_sock, len) <- E.bracketOnError (callAccept listing_fd new_sa sz) (c_close . fst) $ \(fd, len) -> do
+     setupAccepted fd
+     sock <- mkSocket fd
+     return (sock, len)
+ new_addr <- peekSocketAddressLen new_sa len
  return (new_sock, new_addr)
   where
 #if defined(mingw32_HOST_OS)
+     -- Clears HANDLE_FLAG_INHERIT, which is what SOCK_CLOEXEC does on
+     -- POSIX: child processes do not inherit the socket.
+     setupAccepted fd =
+       failIfFalse_ "Network.Socket.accept: SetHandleInformation" $
+         c_SetHandleInformation (wordPtrToPtr $ fromIntegral fd) handleFlagInherit 0
+     -- With the length of the peer's address, which the non-threaded
+     -- path does not learn.
      callAccept fd sa sz
-       | threaded  = with (fromIntegral sz) $ \ ptr_len ->
-                       throwSocketErrorIfMinus1Retry "Network.Socket.accept" $
+       | threaded  = with (fromIntegral sz) $ \ ptr_len -> do
+                       new_fd <- throwSocketErrorIfMinus1Retry "Network.Socket.accept" $
                          c_accept_safe fd sa ptr_len
+                       len <- peek ptr_len
+                       return (new_fd, fromIntegral len)
        | otherwise = do
              bracket (c_newAcceptParams fd (fromIntegral sz) sa) c_free $ \paramData -> do
                  rc     <- asyncDoProc c_acceptDoProc paramData
                  new_fd <- c_acceptNewSock paramData
                  when (rc /= 0) $
                      throwSocketErrorCode "Network.Socket.accept" (fromIntegral rc)
-                 return new_fd
+                 return (new_fd, sz)
 #else
+     setupAccepted _ = return ()
      callAccept fd sa sz = with (fromIntegral sz) $ \ ptr_len -> do
 # ifdef HAVE_ADVANCED_SOCKET_FLAGS
-       throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
+       new_fd <- throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
                         (c_accept4 fd sa ptr_len (sockNonBlock .|. sockCloexec))
 # else
        new_fd <- throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
                         (c_accept fd sa ptr_len)
        setNonBlockIfNeeded new_fd
        setCloseOnExecIfNeeded new_fd
-       return new_fd
 # endif /* HAVE_ADVANCED_SOCKET_FLAGS */
+       len <- peek ptr_len
+       return (new_fd, fromIntegral len)
 #endif
 
 #if !defined(mingw32_HOST_OS)
@@ -283,14 +298,17 @@ accept listing_sock = withNewSocketAddress $ \new_sa sz ->
 acceptNoWait :: SocketAddress sa => Socket -> IO (Maybe (Socket, sa))
 acceptNoWait listing_sock = withNewSocketAddress $ \new_sa sz ->
     withFdSocket listing_sock $ \listing_fd -> do
- r <- E.bracketOnError (with (fromIntegral sz) $ tryAccept listing_fd new_sa)
-                       (mapM_ c_close) $ mapM $ \new_fd -> do
+ with (fromIntegral sz) $ \ptr_len -> do
+  r <- E.bracketOnError (tryAccept listing_fd new_sa ptr_len)
+                        (mapM_ c_close) $ mapM $ \new_fd -> do
 # ifndef HAVE_ADVANCED_SOCKET_FLAGS
-     setNonBlockIfNeeded new_fd
-     setCloseOnExecIfNeeded new_fd
+      setNonBlockIfNeeded new_fd
+      setCloseOnExecIfNeeded new_fd
 # endif
-     mkSocket new_fd
- forM r $ \new_sock -> (,) new_sock <$> peekSocketAddress new_sa
+      mkSocket new_fd
+  forM r $ \new_sock -> do
+      len <- peek ptr_len
+      (,) new_sock <$> peekSocketAddressLen new_sa (fromIntegral len)
   where
     tryAccept fd sa ptr_len = do
 # ifdef HAVE_ADVANCED_SOCKET_FLAGS
@@ -336,8 +354,32 @@ foreign import ccall unsafe "HsNet.h acceptNewSock"
   c_acceptNewSock :: Ptr () -> IO CInt
 foreign import ccall unsafe "HsNet.h newAcceptParams"
   c_newAcceptParams :: CInt -> CInt -> Ptr a -> IO (Ptr ())
+foreign import ccall unsafe "windows.h SetHandleInformation"
+  c_SetHandleInformation :: Ptr () -> Word32 -> Word32 -> IO Bool
 foreign import ccall unsafe "HsNet.h &acceptDoProc"
   c_acceptDoProc :: FunPtr (Ptr () -> IO Int)
 foreign import ccall unsafe "free"
   c_free:: Ptr a -> IO ()
+#endif
+
+-- | Socket is closed and a duplicated file descriptor is returned.
+--   The duplicated descriptor is no longer subject to the possibility
+--   of unexpectedly being closed if the socket is finalized. It is
+--   now the caller's responsibility to ultimately close the
+--   duplicated file descriptor.  If the duplication fails, an error is
+--   thrown and the socket is left open.
+socketToFd :: Socket -> IO CInt
+socketToFd s = do
+    fd <- unsafeFdSocket s
+    fd2 <- throwSocketErrorIfMinus1Retry "Network.Socket.socketToFd" $
+        c_dupSocket fd
+    close s
+    return fd2
+
+#if defined(mingw32_HOST_OS)
+foreign import ccall unsafe "wsaDuplicate"
+   c_dupSocket :: CInt -> IO CInt
+#else
+foreign import ccall unsafe "dup"
+   c_dupSocket :: CInt -> IO CInt
 #endif
