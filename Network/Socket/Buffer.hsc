@@ -36,6 +36,10 @@ import Network.Socket.Win32.CmsgHdr
 import Network.Socket.Win32.MsgHdr
 import Network.Socket.Win32.WSABuf
 #else
+import System.Posix.Types (Fd (..))
+import Network.Socket.Cbits (msgCmsgCloexec)
+import Network.Socket.Fcntl (setCloseOnExecIfNeeded)
+import Network.Socket.Posix.Cmsg
 import Network.Socket.Posix.CmsgHdr
 import Network.Socket.Posix.MsgHdr
 import Network.Socket.Posix.IOVec
@@ -308,6 +312,9 @@ sendBufMsgOv _ov s sa bufsizs cmsgs flags = do
 --   buffers are filled in order, with subsequent buffers used only
 --   after all the preceding buffers are full. If the message is short
 --   enough some of the supplied buffers may remain unused.
+--   Descriptors received in control messages are close-on-exec, as the
+--   sockets network creates are (atomically where @MSG_CMSG_CLOEXEC@ exists,
+--   right after the receive elsewhere, such as on macOS).
 recvBufMsg :: SocketAddress sa
            => Socket            -- ^ Socket
            -> [(Ptr Word8,Int)] -- ^ A list of (buffer, buffer-length) pairs.
@@ -348,7 +355,12 @@ recvBufMsgOv _ov s bufsizs clen flags = do
               , msgFlags   = fromIntegral $ fromMsgFlag flags
 #endif
               }
+#if !defined(mingw32_HOST_OS)
+            -- Received descriptors are close-on-exec, as network's own are.
+            _cflags = fromMsgFlag flags .|. msgCmsgCloexec
+#else
             _cflags = fromMsgFlag flags
+#endif
         withFdSocket s $ \fd -> do
           with msgHdr $ \msgHdrPtr -> do
             len <- (fmap fromIntegral) <$>
@@ -366,8 +378,25 @@ recvBufMsgOv _ov s bufsizs clen flags = do
             sockaddr <- peekSocketAddress addrPtr `catchIOError` \_ -> getPeerName s
             hdr <- peek msgHdrPtr
             cmsgs <- parseCmsgs msgHdrPtr
+#if !defined(mingw32_HOST_OS)
+            -- Without MSG_CMSG_CLOEXEC, marked here: later than the kernel
+            -- would, but before the caller could.
+            when (msgCmsgCloexec == 0) $
+                forM_ (receivedFds cmsgs) setCloseOnExecIfNeeded
+            -- Linux echoes MSG_CMSG_CLOEXEC, which the caller did not ask for.
+            let flags' = MsgFlag $ fromIntegral (msgFlags hdr) .&. complement msgCmsgCloexec
+#else
             let flags' = MsgFlag $ fromIntegral $ msgFlags hdr
+#endif
             return (sockaddr, len, cmsgs, flags')
+
+#if !defined(mingw32_HOST_OS)
+-- | The descriptors in SCM_RIGHTS control messages.
+receivedFds :: [Cmsg] -> [CInt]
+receivedFds cmsgs =
+    [ fd | c <- cmsgs, cmsgId c == CmsgIdFds
+         , Just fds <- [decodeCmsg c :: Maybe [Fd]], Fd fd <- fds ]
+#endif
 
 #if !defined(mingw32_HOST_OS)
 foreign import ccall unsafe "send"
