@@ -249,9 +249,11 @@ listen s backlog = withFdSocket s $ \fd -> do
 accept :: SocketAddress sa => Socket -> IO (Socket, sa)
 accept listing_sock = withNewSocketAddress $ \new_sa sz ->
     withFdSocket listing_sock $ \listing_fd -> do
- new_sock <- E.bracketOnError (callAccept listing_fd new_sa sz) c_close $ \fd ->
-     setupAccepted fd >> mkSocket fd
- new_addr <- peekSocketAddress new_sa
+ (new_sock, len) <- E.bracketOnError (callAccept listing_fd new_sa sz) (c_close . fst) $ \(fd, len) -> do
+     setupAccepted fd
+     sock <- mkSocket fd
+     return (sock, len)
+ new_addr <- peekSocketAddressLen new_sa len
  return (new_sock, new_addr)
   where
 #if defined(mingw32_HOST_OS)
@@ -260,30 +262,35 @@ accept listing_sock = withNewSocketAddress $ \new_sa sz ->
      setupAccepted fd =
        failIfFalse_ "Network.Socket.accept: SetHandleInformation" $
          c_SetHandleInformation (wordPtrToPtr $ fromIntegral fd) handleFlagInherit 0
+     -- With the length of the peer's address, which the non-threaded
+     -- path does not learn.
      callAccept fd sa sz
-       | threaded  = with (fromIntegral sz) $ \ ptr_len ->
-                       throwSocketErrorIfMinus1Retry "Network.Socket.accept" $
+       | threaded  = with (fromIntegral sz) $ \ ptr_len -> do
+                       new_fd <- throwSocketErrorIfMinus1Retry "Network.Socket.accept" $
                          c_accept_safe fd sa ptr_len
+                       len <- peek ptr_len
+                       return (new_fd, fromIntegral len)
        | otherwise = do
              bracket (c_newAcceptParams fd (fromIntegral sz) sa) c_free $ \paramData -> do
                  rc     <- asyncDoProc c_acceptDoProc paramData
                  new_fd <- c_acceptNewSock paramData
                  when (rc /= 0) $
                      throwSocketErrorCode "Network.Socket.accept" (fromIntegral rc)
-                 return new_fd
+                 return (new_fd, sz)
 #else
      setupAccepted _ = return ()
      callAccept fd sa sz = with (fromIntegral sz) $ \ ptr_len -> do
 # ifdef HAVE_ADVANCED_SOCKET_FLAGS
-       throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
+       new_fd <- throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
                         (c_accept4 fd sa ptr_len (sockNonBlock .|. sockCloexec))
 # else
        new_fd <- throwSocketErrorWaitRead listing_sock "Network.Socket.accept"
                         (c_accept fd sa ptr_len)
        setNonBlockIfNeeded new_fd
        setCloseOnExecIfNeeded new_fd
-       return new_fd
 # endif /* HAVE_ADVANCED_SOCKET_FLAGS */
+       len <- peek ptr_len
+       return (new_fd, fromIntegral len)
 #endif
 
 #if !defined(mingw32_HOST_OS)
@@ -291,14 +298,17 @@ accept listing_sock = withNewSocketAddress $ \new_sa sz ->
 acceptNoWait :: SocketAddress sa => Socket -> IO (Maybe (Socket, sa))
 acceptNoWait listing_sock = withNewSocketAddress $ \new_sa sz ->
     withFdSocket listing_sock $ \listing_fd -> do
- r <- E.bracketOnError (with (fromIntegral sz) $ tryAccept listing_fd new_sa)
-                       (mapM_ c_close) $ mapM $ \new_fd -> do
+ with (fromIntegral sz) $ \ptr_len -> do
+  r <- E.bracketOnError (tryAccept listing_fd new_sa ptr_len)
+                        (mapM_ c_close) $ mapM $ \new_fd -> do
 # ifndef HAVE_ADVANCED_SOCKET_FLAGS
-     setNonBlockIfNeeded new_fd
-     setCloseOnExecIfNeeded new_fd
+      setNonBlockIfNeeded new_fd
+      setCloseOnExecIfNeeded new_fd
 # endif
-     mkSocket new_fd
- forM r $ \new_sock -> (,) new_sock <$> peekSocketAddress new_sa
+      mkSocket new_fd
+  forM r $ \new_sock -> do
+      len <- peek ptr_len
+      (,) new_sock <$> peekSocketAddressLen new_sa (fromIntegral len)
   where
     tryAccept fd sa ptr_len = do
 # ifdef HAVE_ADVANCED_SOCKET_FLAGS

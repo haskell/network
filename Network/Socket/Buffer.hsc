@@ -28,7 +28,7 @@ import Foreign.C.Error (getErrno, eAGAIN, eWOULDBLOCK)
 import Foreign.Marshal.Alloc (alloca, allocaBytes)
 import Foreign.Marshal.Utils (with)
 import GHC.IO.Exception (IOErrorType(InvalidArgument))
-import System.IO.Error (mkIOError, ioeSetErrorString, catchIOError)
+import System.IO.Error (mkIOError, ioeSetErrorString)
 
 #if defined(mingw32_HOST_OS)
 import GHC.IO.FD (FD(..), readRawBufferPtr, writeRawBufferPtr)
@@ -159,8 +159,8 @@ recvBufFromOv _ov s ptr nbytes
                 else
 #endif
                      c_recvfrom fd ptr cnbytes flags ptr_sa ptr_len
-            sockaddr <- peekSocketAddress ptr_sa
-                `catchIOError` \_ -> getPeerName s
+            sa_len <- peek ptr_len
+            sockaddr <- peekReceivedAddress s ptr_sa (fromIntegral sa_len)
             return (fromIntegral len, sockaddr)
 
 -- | Receive data from the socket.  The socket must be in a connected
@@ -375,8 +375,8 @@ recvBufMsgOv _ov s bufsizs clen flags = do
                               else c_recvmsg fd msgHdrPtr len_ptr nullPtr nullPtr
                     peek len_ptr
 #endif
-            sockaddr <- peekSocketAddress addrPtr `catchIOError` \_ -> getPeerName s
             hdr <- peek msgHdrPtr
+            sockaddr <- peekReceivedAddress s addrPtr (fromIntegral $ msgNameLen hdr)
             cmsgs <- parseCmsgs msgHdrPtr
 #if !defined(mingw32_HOST_OS)
             -- Without MSG_CMSG_CLOEXEC, marked here: later than the kernel
