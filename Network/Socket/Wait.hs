@@ -169,7 +169,10 @@ withReady _ready _own s giveUp act = do
     wait
         | _own = withOverlapped waitOn
         | otherwise = waitOn nullPtr
-    waitOn ov = do
+    -- Masked until onException is in place: an asynchronous exception
+    -- arriving after the call has started would otherwise leave it
+    -- pending, and it would take the next data on the socket.
+    waitOn ov = E.mask $ \restore -> do
         (completed, cancelAct) <- windowsViaSTM s ov (act ov)
         -- The operation wins a tie.  It has already read into the
         -- caller's buffer by then, and answering Left would throw those
@@ -180,7 +183,8 @@ withReady _ready _own s giveUp act = do
         -- otherwise leave it blocked in a foreign call, holding the
         -- socket and writing into a buffer the caller has let go of.
         ev <-
-            atomically ((Right <$> completed) `orElse` (Left <$> giveUp))
+            restore
+                (atomically ((Right <$> completed) `orElse` (Left <$> giveUp)))
                 `E.onException` cancelAct
         case ev of
             Right b -> return $ Right b
