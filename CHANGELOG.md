@@ -109,6 +109,10 @@ Other changes:
   [#679](https://github.com/haskell/network/pull/679)
 * Split `Network.Socket.Types`
   [#680](https://github.com/haskell/network/pull/680)
+* Fix `Storable` `StructLinger` field widths and alignment on Windows
+  [#685](https://github.com/haskell/network/pull/685)
+* Fix `Storable` `SocketTimeout` field widths and Windows alignment
+  [#684](https://github.com/haskell/network/pull/684)
 
 ## Version 3.2.17.0
 
