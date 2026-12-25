@@ -9,6 +9,7 @@ module Network.Socket.Win32.Syscall (
     connectNext,
 ) where
 
+import Control.Concurrent (rtsSupportsBoundThreads)
 import Foreign.Marshal.Alloc (alloca)
 import Foreign.Marshal.Utils (with)
 import qualified GHC.Event.Windows as Mgr
@@ -69,6 +70,11 @@ acceptFdNoWait fd sa sz = with (fromIntegral sz) $ \ptr_len -> do
 --   a Winsock one: raised with its message by 'failIfFalse_'.
 associateSocket :: String -> CSocket -> IO ()
 associateSocket loc fd = do
+    -- Waits run in bound threads (#688), which need the threaded RTS.
+    unless rtsSupportsBoundThreads $
+        ioError $
+            userError $
+                loc ++ ": network needs the threaded RTS on Windows (link with -threaded)"
     let h = wordPtrToPtr $ fromIntegral fd
     Mgr.associateHandle' h
     -- Not FILE_SKIP_SET_EVENT_ON_HANDLE: cancelling waits on the handle.

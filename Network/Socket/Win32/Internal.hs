@@ -151,8 +151,8 @@ foreign import ccall unsafe "hsnet_winsock_code"
     c_winsock_code :: Word32 -> CInt
 
 waitReadSocket, waitWriteSocket :: Socket -> CSocket -> IO ()
-waitReadSocket s _ = afdWait "waitReadSocket" afdRead s
-waitWriteSocket s _ = afdWait "waitWriteSocket" afdWrite s
+waitReadSocket s _ = afdWaitBound "waitReadSocket" afdRead s
+waitWriteSocket s _ = afdWaitBound "waitWriteSocket" afdWrite s
 
 withSocketsDo :: IO a -> IO a
 withSocketsDo act = E.evaluate withSocketsInit >> act

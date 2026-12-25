@@ -5,11 +5,11 @@
 module Network.Socket.Win32.AfdPoll (
     afdRead,
     afdWrite,
-    afdWait,
+    afdWaitBound,
     afdWaitSTM,
 ) where
 
-import Control.Concurrent (forkIOWithUnmask, killThread)
+import Control.Concurrent (forkOSWithUnmask, killThread)
 import Control.Concurrent.STM (
     STM,
     atomically,
@@ -78,10 +78,18 @@ afdWait name events s = withFdSocket s $ \fd -> do
 afdWaitSTM :: String -> CULong -> Socket -> IO (STM (), IO ())
 afdWaitSTM name events s = do
     var <- newEmptyTMVarIO
-    tid <- forkIOWithUnmask $ \unmask -> do
+    -- A bound thread: with forkIO, a read wait and a write wait on the
+    -- same socket sometimes never returned (#688).  This is a workaround.
+    tid <- forkOSWithUnmask $ \unmask -> do
         r <- E.try $ unmask $ afdWait name events s
         atomically $ putTMVar var (r :: Either E.IOException ())
     return (readTMVar var >>= either throwSTM return, killThread tid)
+
+-- | 'afdWait' in the thread of 'afdWaitSTM', for the same reason (#688).
+afdWaitBound :: String -> CULong -> Socket -> IO ()
+afdWaitBound name events s = E.mask $ \restore -> do
+    (wait, cancel) <- afdWaitSTM name events s
+    restore (atomically wait) `E.onException` cancel
 
 foreign import ccall unsafe "hsnet_afd_poll_info_size"
     c_afd_poll_info_size :: IO CInt
