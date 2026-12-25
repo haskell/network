@@ -1,5 +1,20 @@
 # CHANGELOG for network
 
+## Version 3.2.18.0
+
+* Windows: mask until the cancel of a started operation is in place
+  [#686](https://github.com/haskell/network/pull/686)
+* Fix `Storable` `StructLinger` and `SocketTimeout` field widths and alignment
+  [#687](https://github.com/haskell/network/pull/687)
+* `socketToFd`: throw if the descriptor cannot be duplicated
+  [#687](https://github.com/haskell/network/pull/687)
+* Make descriptors received by `recvmsg` close-on-exec
+  [#687](https://github.com/haskell/network/pull/687)
+* Windows: make accepted sockets non-inheritable, as on POSIX
+  [#687](https://github.com/haskell/network/pull/687)
+* Read socket addresses with the length the kernel returns
+  [#687](https://github.com/haskell/network/pull/687)
+
 ## Version 3.2.17.0
 
 * Map UserTimeout on Windows, macOS and FreeBSD, in milliseconds
