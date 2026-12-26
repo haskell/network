@@ -1,5 +1,10 @@
 # CHANGELOG for network
 
+## Version 4.0.1.0
+
+* Windows: one AFD poll per socket instead of a bound thread per wait
+  [#690](https://github.com/haskell/network/pull/690)
+
 ## Version 4.0.0.0
 
 The `configure` script is gone, and the build type is `Simple`.
