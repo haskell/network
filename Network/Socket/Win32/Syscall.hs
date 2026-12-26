@@ -70,7 +70,7 @@ acceptFdNoWait fd sa sz = with (fromIntegral sz) $ \ptr_len -> do
 --   a Winsock one: raised with its message by 'failIfFalse_'.
 associateSocket :: String -> CSocket -> IO ()
 associateSocket loc fd = do
-    -- Waits run in bound threads (#688), which need the threaded RTS.
+    -- Without the threaded RTS, waiting for a socket hangs.
     unless rtsSupportsBoundThreads $
         ioError $
             userError $
