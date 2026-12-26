@@ -114,6 +114,8 @@ Other changes:
   [#685](https://github.com/haskell/network/pull/685)
 * Fix `Storable` `SocketTimeout` field widths and Windows alignment
   [#684](https://github.com/haskell/network/pull/684)
+* Windows: wait for readiness in a bound thread
+  [#689](https://github.com/haskell/network/pull/689)
 
 ## Version 3.2.17.0
 
