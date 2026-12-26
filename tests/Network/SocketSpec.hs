@@ -549,6 +549,11 @@ spec = do
         it "is reported as ResourceVanished by a receive already waiting" $
             resetBy $
                 \sock -> recv sock 1024
+        -- Winsock gives a send WSAECONNABORTED here, POSIX EPIPE or ECONNRESET.
+        it "is reported as ResourceVanished by a send" $
+            resetBy $ \sock -> do
+                threadDelay 100000
+                forever $ sendAll sock $ BS.replicate 4096 0x61
 
     describe "recvBufNoWait" $ do
         it "tells nothing to read yet (-1) from the end of the data (0)" $ do
