@@ -4,6 +4,8 @@
 
 * Windows: one AFD poll per socket instead of a bound thread per wait
   [#690](https://github.com/haskell/network/pull/690)
+* Windows: report `WSAECONNABORTED` as `ResourceVanished`
+  [#691](https://github.com/haskell/network/pull/691)
 
 ## Version 4.0.0.0
 
