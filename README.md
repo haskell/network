@@ -16,8 +16,8 @@ Since version 4.0, the `network` package supports GHC 9.4 or later.
 Since version 4.0, `network` supports only WinIO version 2 on Windows.
 WinIO version 2 is GHC's WinIO I/O manager which handles overlapped I/O
 exceptions (`__IO_MANAGER_WINIO__` 2), in GHC 9.12.5 or later in 9.12, or
-9.14.2 or later.  The I/O manager is chosen by the executable, so link it
-with
+9.14.2 or later.  The threaded RTS is required.  The I/O manager is chosen
+by the executable, so link it with
 
 ```
 ghc-options: -threaded "-with-rtsopts=--io-manager=native"

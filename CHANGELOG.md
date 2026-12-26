@@ -7,8 +7,9 @@ Building network no longer needs autoconf, also from a Git checkout.
 Neither `HsNetworkConfig.h` nor `network.buildinfo` is generated.
 
 On Windows, network now supports only WinIO version 2 (GHC 9.12.5 or
-later in 9.12, or 9.14.2 or later).  Link executables with
-`-with-rtsopts=--io-manager=native`.  With No IO Manager (before WinIO,
+later in 9.12, or 9.14.2 or later).  Link executables with `-threaded`
+and `-with-rtsopts=--io-manager=native`.  Waiting for a socket takes an
+OS thread for the time of the wait.  With No IO Manager (before WinIO,
 `--io-manager=posix`), use network 3.2.  Sockets are non-blocking, like on
 POSIX.  A stream reset is raised as an error rather than taken for the end
 of the stream.
