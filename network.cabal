@@ -172,7 +172,9 @@ library
 
         cpp-options:   -D_WIN32_WINNT=0x0601
         cc-options:    -D_WIN32_WINNT=0x0601
-        build-depends: Win32 >=2.12.0.1
+        build-depends:
+            Win32 >=2.12.0.1,
+            containers
 
     default-extensions: Strict StrictData
 
