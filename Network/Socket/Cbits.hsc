@@ -51,6 +51,8 @@ wsaENOPROTOOPT = #const WSAENOPROTOOPT
 -- | The 'IOErrorType' which 'Foreign.C.Error.errnoToIOError' gives the
 --   errno of the same name.  WSAEINTR stays 'OtherError': on Windows it
 --   is what closesocket gives a blocked call, not an interrupt.
+--   WSAECONNABORTED, what a send to a peer which reset the connection
+--   gives (EPIPE or ECONNRESET on POSIX), is 'ResourceVanished'.
 winsockErrorType :: CInt -> IOErrorType
 winsockErrorType rc = case rc of
     #{const WSAEACCES} -> PermissionDenied
@@ -59,6 +61,7 @@ winsockErrorType rc = case rc of
     #{const WSAEAFNOSUPPORT} -> UnsupportedOperation
     #{const WSAEALREADY} -> AlreadyExists
     #{const WSAEBADF} -> InvalidArgument
+    #{const WSAECONNABORTED} -> ResourceVanished
     #{const WSAECONNREFUSED} -> NoSuchThing
     #{const WSAECONNRESET} -> ResourceVanished
     #{const WSAEDESTADDRREQ} -> InvalidArgument
