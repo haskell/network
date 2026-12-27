@@ -1,5 +1,10 @@
 # CHANGELOG for network
 
+## Version 4.0.2.0
+
+* Define `size_sa_family_t` for Android hosts too
+  [#692](https://github.com/haskell/network/pull/692)
+
 ## Version 4.0.1.0
 
 * Windows: one AFD poll per socket instead of a bound thread per wait
