@@ -614,7 +614,7 @@ type CSaFamily = (#type u_char)
 type CSaFamily = (#type sa_family_t)
 #endif
 
-#if defined(linux_HOST_OS)
+#if defined(linux_HOST_OS) || defined(android_HOST_OS)
 size_sa_family_t :: Int
 size_sa_family_t = #const sizeof(sa_family_t)
 #endif
