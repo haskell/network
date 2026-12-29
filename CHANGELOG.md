@@ -1,5 +1,10 @@
 # CHANGELOG for network
 
+## Version 4.0.3.0
+
+* Windows: cancel AFD polls with `CancelIoEx`, not GHC's cancelling
+  [#693](https://github.com/haskell/network/pull/693)
+
 ## Version 4.0.2.0
 
 * Define `size_sa_family_t` for Android hosts too
