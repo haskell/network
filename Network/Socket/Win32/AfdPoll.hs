@@ -1,5 +1,3 @@
-{-# LANGUAGE RankNTypes #-}
-
 -- | Waiting for a socket to become ready on Windows, through
 --   @IOCTL_AFD_POLL@ on the AFD driver beneath Winsock, like libuv,
 --   wepoll and mio.  It completes on the I/O manager's port like any
@@ -11,8 +9,8 @@ module Network.Socket.Win32.AfdPoll (
     afdWaitSTM,
 ) where
 
-import Control.Concurrent (ThreadId, forkIOWithUnmask, throwTo)
-import Control.Concurrent.MVar (MVar, modifyMVar, newMVar)
+import Control.Concurrent (forkIO)
+import Control.Concurrent.MVar (MVar, modifyMVar, modifyMVar_, newMVar)
 import Control.Concurrent.STM (
     STM,
     TMVar,
@@ -36,7 +34,7 @@ import Data.IntMap.Strict (IntMap)
 import qualified Data.IntMap.Strict as IM
 import Foreign.C.Types (CInt (..), CUIntPtr (..), CULong (..))
 import Foreign.Marshal.Alloc (allocaBytes)
-import Foreign.Ptr (Ptr, castPtr, wordPtrToPtr)
+import Foreign.Ptr (Ptr, castPtr, nullPtr, wordPtrToPtr)
 import GHC.Conc (labelThread)
 import qualified GHC.Event.Windows as Mgr
 import System.IO.Unsafe (unsafePerformIO)
@@ -65,13 +63,13 @@ data Poller = Poller
     { pollerWaiters :: TVar (IntMap Waiter)
     , pollerIssued :: TVar CULong
     -- ^ The events of the poll in flight, 0 when there is none.
-    , pollerThread :: ThreadId
+    , pollerCancel :: MVar Cancel
     }
 
--- | Thrown to a poller when its poll no longer asks for the right events.
-data Reissue = Reissue deriving (Show)
-
-instance E.Exception Reissue
+-- | Whether the poll is to be cancelled, and its OVERLAPPED while it is
+--   in flight.  The poller cancels with @CancelIoEx@ itself: GHC's
+--   cancelling waits on the socket handle and can hang there.
+data Cancel = Cancel Bool (Ptr ())
 
 {-# NOINLINE pollers #-}
 pollers :: MVar (IntMap Poller)
@@ -99,42 +97,52 @@ afdWaitSTM name events s = withFdSocket s $ \fd -> do
         Nothing -> do
             ws <- newTVarIO $ IM.singleton wid waiter
             issued <- newTVarIO 0
-            tid <- forkIOWithUnmask $ \unmask -> poller unmask name key fd ws issued
+            cv <- newMVar $ Cancel False nullPtr
+            let p = Poller ws issued cv
+            -- No one else knows this thread: nothing throws to it.
+            tid <- forkIO $ poller name key fd p
             labelThread tid "AFD poller"
-            let p = Poller ws issued tid
             return (IM.insert key p m, (p, False))
-    when reissue $ throwTo (pollerThread p) Reissue
-    return (readTMVar var >>= either throwSTM return, giveUp p wid)
+    when reissue $ cancelPoll fd p
+    return (readTMVar var >>= either throwSTM return, giveUp fd p wid)
 
-giveUp :: Poller -> Int -> IO ()
-giveUp p wid = do
+-- | Making the poll in flight, or the next one, stop.
+cancelPoll :: CSocket -> Poller -> IO ()
+cancelPoll fd p = modifyMVar_ (pollerCancel p) $ \(Cancel _ ov) -> do
+    when (ov /= nullPtr) $ void $ c_CancelIoEx (wordPtrToPtr $ fromIntegral fd) ov
+    return $ Cancel True ov
+
+giveUp :: CSocket -> Poller -> Int -> IO ()
+giveUp fd p wid = do
     alone <- atomically $ do
         ws <- readTVar $ pollerWaiters p
         writeTVar (pollerWaiters p) $ IM.delete wid ws
         return $ IM.member wid ws && IM.size ws == 1
     -- The last waiter has given up: stop the poll.
-    when alone $ throwTo (pollerThread p) Reissue
+    when alone $ cancelPoll fd p
 
 -- | Making one poll after another for the waiters on a socket until
---   none is left.  Runs masked but for the poll itself, so that a
---   'Reissue' arrives while the poll is waited for.
-poller
-    :: (forall a. IO a -> IO a)
-    -> String
-    -> Int
-    -> CSocket
-    -> TVar (IntMap Waiter)
-    -> TVar CULong
-    -> IO ()
-poller unmask name key fd ws issued = loop
+--   none is left.
+poller :: String -> Int -> CSocket -> Poller -> IO ()
+poller name key fd (Poller ws issued cv) = loop `E.onException` cleanup
   where
+    -- Killed after all: wake the waiters with an error and leave the
+    -- table, so that the next waiter starts a new poller.
+    cleanup = modifyMVar_ pollers $ \m -> do
+        atomically $ do
+            waiting <- readTVar ws
+            forM_ waiting $ \(Waiter _ v) -> void $ tryPutTMVar v (Left stopped)
+            writeTVar ws IM.empty
+            writeTVar issued 0
+        return $ case IM.lookup key m of
+            Just q | pollerWaiters q == ws -> IM.delete key m
+            _ -> m
+    stopped = userError $ name ++ ": the AFD poller stopped"
     loop = do
-        r <- E.try step
-        case r of
-            Left Reissue -> loop
-            Right True -> loop
-            Right False -> return ()
+        again <- step
+        when again loop
     step = do
+        modifyMVar_ cv $ \_ -> return $ Cancel False nullPtr
         mask <- atomically $ do
             m <- foldr (\(Waiter e _) acc -> e .|. acc) 0 <$> readTVar ws
             writeTVar issued m
@@ -144,7 +152,7 @@ poller unmask name key fd ws issued = loop
                 none <- IM.null <$> readTVarIO ws
                 return $ if none then (IM.delete key m, False) else (m, True)
             else do
-                r <- E.try $ unmask $ pollOnce name fd mask
+                r <- E.try $ pollOnce name fd mask cv
                 atomically $ do
                     writeTVar issued 0
                     waiting <- readTVar ws
@@ -160,13 +168,13 @@ poller unmask name key fd ws issued = loop
                     writeTVar ws $ IM.filter (not . woken) waiting
                 return True
 
--- | One poll for the events, answering the events reported.  An
---   asynchronous exception cancels it ('Mgr.withOverlapped').
-pollOnce :: String -> CSocket -> CULong -> IO CULong
-pollOnce name fd events = do
+-- | One poll for the events, answering the events reported, or 0 when
+--   it is cancelled.
+pollOnce :: String -> CSocket -> CULong -> MVar Cancel -> IO CULong
+pollOnce name fd events cv = do
     size <- c_afd_poll_info_size
     allocaBytes (fromIntegral size) $ \info -> do
-        _ <-
+        n <-
             Mgr.withException name $
                 Mgr.withOverlapped
                     name
@@ -174,16 +182,24 @@ pollOnce name fd events = do
                     0
                     ( \ov -> do
                         rc <- c_afd_poll fd events info (castPtr ov)
+                        when (rc == errorIoPending) $
+                            modifyMVar_ cv $ \(Cancel wanted _) -> do
+                                when wanted $ void $ c_CancelIoEx h (castPtr ov)
+                                return $ Cancel wanted (castPtr ov)
                         return $
                             if rc == 0 || rc == errorIoPending
                                 then Mgr.CbPending
                                 else Mgr.CbError (fromIntegral rc)
                     )
-                    ( \err _ ->
-                        if err == 0 then Mgr.ioSuccess 0 else Mgr.ioFailed err
+                    ( \err _ -> case err of
+                        0 -> Mgr.ioSuccess 1
+                        995 -> Mgr.ioSuccess 0 -- ERROR_OPERATION_ABORTED
+                        _ -> Mgr.ioFailed err
                     )
-        c_afd_poll_events info
+                    `E.finally` modifyMVar_ cv (\(Cancel w _) -> return $ Cancel w nullPtr)
+        if n == 0 then return 0 else c_afd_poll_events info
   where
+    h = wordPtrToPtr $ fromIntegral fd
     errorIoPending = 997
 
 -- | Waiting for one of the events on the socket.
@@ -196,5 +212,7 @@ foreign import ccall unsafe "hsnet_afd_poll_info_size"
     c_afd_poll_info_size :: IO CInt
 foreign import ccall unsafe "hsnet_afd_poll"
     c_afd_poll :: CSocket -> CULong -> Ptr () -> Ptr () -> IO CInt
+foreign import ccall unsafe "windows.h CancelIoEx"
+    c_CancelIoEx :: Ptr () -> Ptr () -> IO Bool
 foreign import ccall unsafe "hsnet_afd_poll_events"
     c_afd_poll_events :: Ptr () -> IO CULong
