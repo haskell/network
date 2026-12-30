@@ -191,9 +191,12 @@ pollOnce name fd events cv = do
                                 then Mgr.CbPending
                                 else Mgr.CbError (fromIntegral rc)
                     )
+                    -- Cancelled: ERROR_OPERATION_ABORTED (GHC 9.14.2 and
+                    -- later) or STATUS_CANCELLED (GHC 9.12).
                     ( \err _ -> case err of
                         0 -> Mgr.ioSuccess 1
-                        995 -> Mgr.ioSuccess 0 -- ERROR_OPERATION_ABORTED
+                        995 -> Mgr.ioSuccess 0
+                        0xC0000120 -> Mgr.ioSuccess 0
                         _ -> Mgr.ioFailed err
                     )
                     `E.finally` modifyMVar_ cv (\(Cancel w _) -> return $ Cancel w nullPtr)
