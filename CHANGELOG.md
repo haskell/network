@@ -1,5 +1,10 @@
 # CHANGELOG for network
 
+## Version 4.0.4.0
+
+* Windows: treat `STATUS_CANCELLED` as a cancelled AFD poll
+  [#694](https://github.com/haskell/network/pull/694)
+
 ## Version 4.0.3.0
 
 * Windows: cancel AFD polls with `CancelIoEx`, not GHC's cancelling
