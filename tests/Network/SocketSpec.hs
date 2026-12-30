@@ -834,6 +834,14 @@ spec = do
                 fires 200 ready `shouldReturn` False
                 recv s 64 `shouldReturn` "after"
 
+        it "waits again right after a cancelled wait" $
+            loopbackPair $ \_ s -> replicateM_ 200 $ do
+                (_, cancel) <- waitAndCancelReadSocketSTM s
+                cancel
+                (ready, cancel') <- waitAndCancelReadSocketSTM s
+                fires 2 ready `shouldReturn` False
+                cancel'
+
         it "fires on a listening socket when a connection comes" $
             withListener $ \l port -> do
                 (ready, _) <- waitAndCancelReadSocketSTM l
