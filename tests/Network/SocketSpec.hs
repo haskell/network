@@ -1145,6 +1145,7 @@ unixSpec = return ()
 #endif
 
 -- | Abstract Unix addresses, which only Linux has.
+#if !defined(mingw32_HOST_OS)
 abstractSpec :: Spec
 #ifdef linux_HOST_OS
 abstractSpec = do
@@ -1175,6 +1176,7 @@ abstractSpec = do
             bind sock (SockAddrUnix abstractAddress) `shouldThrow` anyErrorCall
 #else
 abstractSpec = return ()
+#endif
 #endif
 
 -- | The name of the loopback interface.
